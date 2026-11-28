@@ -1,0 +1,22 @@
+<html><head><title>Contact – Bright Plumbing</title></head><body>
+<h1>Contact us</h1><p>Questions? Send us a message.</p>
+<form id="cf" class="wpcf7-form">
+ <p><label>Your name *<br><input name="your-name" required></label></p>
+ <p><label>Your email *<br><input type="email" name="your-email" required></label></p>
+ <p><label>Phone<br><input type="tel" name="your-phone"></label></p>
+ <p><label>Subject<br><input name="your-subject"></label></p>
+ <p><label>Service needed *<br><select name="service" required><option value="">Select…</option><option value="repair">Repair</option><option value="other">Other enquiry</option></select></label></p>
+ <p><label>Your message<br><textarea name="your-message"></textarea></label></p>
+ <p style="position:absolute;left:-9999px"><label>Leave blank<input name="hp_website"></label></p>
+ <p><label><input type="checkbox" name="newsletter"> Sign me up for the newsletter</label></p>
+ <p><label><input type="checkbox" name="acceptance" required> I agree to the privacy policy</label></p>
+ <p><input type="submit" value="Send"></p><div class="out"></div>
+</form>
+<script>
+document.getElementById('cf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  const r = await fetch('/submit', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body)});
+  e.target.querySelector('.out').innerText = r.ok ? 'Thank you for your message. It has been sent.' : 'There was an error trying to send your message.';
+});
+</script></body></html>

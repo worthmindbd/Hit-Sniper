@@ -1,0 +1,6 @@
+<html><head><title>Nova Dental</title></head><body><h1>Nova Dental Clinic</h1>
+<div class="builder-form"><div class="field"><label>Full name</label><input name="fullname"></div>
+<div class="field"><label>Email address</label><input name="mail"></div>
+<div class="field"><label>How can we help?</label><textarea name="msg"></textarea></div>
+<button onclick="fetch('/submit',{method:'POST',body:JSON.stringify({fullname:document.querySelector('[name=fullname]').value,mail:document.querySelector('[name=mail]').value,msg:document.querySelector('[name=msg]').value})}).then(()=>{document.querySelector('.builder-form').innerHTML='<p>Thanks! We will be in touch shortly.</p>'})">Send message</button></div>
+</body></html>

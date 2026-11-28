@@ -1,0 +1,8 @@
+.env
+config.yaml
+leads.csv
+suppression.txt
+hitsniper.db
+output/
+.venv/
+__pycache__/
