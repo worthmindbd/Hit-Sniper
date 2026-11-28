@@ -1,0 +1,665 @@
+"""FastAPI server: JSON API for the web UI + serves the built frontend."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import shutil
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from pydantic import BaseModel
+
+from . import db as S
+from .db import DB
+from .jobs import Busy, JobManager
+from .leads import load_leads, preview
+from .paths import WEB_DIST, data_dir, db_path, uploads_dir
+from .reports import KINDS, REASONS, export_csv
+from .settings import CampaignSettings, Columns, Settings, effective, merge, public, readiness
+
+VERSION = "0.2.0"
+
+
+# ------------------------------------------------------------------ auth (only when HITSNIPER_PASSWORD is set)
+def _password() -> str:
+    return os.environ.get("HITSNIPER_PASSWORD", "")
+
+
+def _secret() -> bytes:
+    f = data_dir() / ".session_secret"
+    if not f.exists():
+        f.write_text(secrets.token_hex(32))
+        f.chmod(0o600)
+    return f.read_bytes()
+
+
+def _token() -> str:
+    return hmac.new(_secret(), _password().encode(), hashlib.sha256).hexdigest()
+
+
+def _authed(request: Request) -> bool:
+    return not _password() or hmac.compare_digest(request.cookies.get("hs_session", ""), _token())
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.db = DB(db_path())
+    app.state.jobs = JobManager(app.state.db)
+    yield
+
+
+app = FastAPI(title="Hit-Sniper", version=VERSION, lifespan=lifespan)
+
+
+@app.middleware("http")
+async def auth_guard(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and not path.startswith("/api/auth/") and not _authed(request):
+        return JSONResponse({"detail": "Not logged in"}, status_code=401)
+    return await call_next(request)
+
+
+def db(request: Request) -> DB:
+    return request.app.state.db
+
+
+def jobs(request: Request) -> JobManager:
+    return request.app.state.jobs
+
+
+def _campaign_or_404(d: DB, cid: int) -> dict:
+    c = d.campaign(cid)
+    if not c:
+        raise HTTPException(404, "Campaign not found")
+    return c
+
+
+def _lead_or_404(d: DB, lead_id: int) -> dict:
+    lead = d.lead(lead_id)
+    if not lead:
+        raise HTTPException(404, "Lead not found")
+    return lead
+
+
+# ------------------------------------------------------------------ auth routes
+class Login(BaseModel):
+    password: str
+
+
+@app.get("/api/auth/status")
+async def auth_status(request: Request):
+    return {"required": bool(_password()), "authenticated": _authed(request)}
+
+
+@app.post("/api/auth/login")
+async def login(body: Login):
+    if not _password():
+        return {"ok": True}
+    if not hmac.compare_digest(body.password, _password()):
+        raise HTTPException(401, "Wrong password")
+    resp = JSONResponse({"ok": True})
+    resp.set_cookie("hs_session", _token(), httponly=True, samesite="lax", max_age=60 * 60 * 24 * 30)
+    return resp
+
+
+@app.post("/api/auth/logout")
+async def logout():
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie("hs_session")
+    return resp
+
+
+# ------------------------------------------------------------------ system / dashboard
+@app.get("/api/system")
+async def system(request: Request):
+    d = db(request)
+    s = d.get_settings()
+    return {
+        "version": VERSION,
+        "environment": s.environment,
+        "checks": readiness(s),
+        "job": jobs(request).snapshot(),
+        "data_dir": str(data_dir()),
+        "auth": bool(_password()),
+        "sent_today": d.sent_today(),
+        "daily_cap": s.limits.daily_cap,
+    }
+
+
+@app.get("/api/dashboard")
+async def dashboard(request: Request):
+    d = db(request)
+    camps = []
+    for c in d.campaigns():
+        camps.append({"id": c["id"], "name": c["name"], "created_at": c["created_at"], "stats": d.stats(c["id"])})
+    return {"stats": d.stats(), "activity": d.daily_activity(14), "campaigns": camps, "jobs": d.jobs(limit=8)}
+
+
+# ------------------------------------------------------------------ settings
+@app.get("/api/settings")
+async def get_settings(request: Request):
+    return public(db(request).get_settings())
+
+
+@app.put("/api/settings")
+async def put_settings(request: Request):
+    d = db(request)
+    try:
+        s = merge(d.get_settings(), await request.json())
+    except Exception as e:  # noqa: BLE001 - pydantic validation errors
+        raise HTTPException(422, str(e))
+    if s.browser.delay_max_seconds < s.browser.delay_min_seconds:
+        raise HTTPException(422, "Max delay must be at least the min delay")
+    d.save_settings(s)
+    return public(s)
+
+
+@app.post("/api/settings/test/{what}")
+async def test_settings(what: str, request: Request):
+    s = effective(db(request).get_settings())
+    try:
+        if what == "gemini":
+            from .llm import Gemini
+            await Gemini(s.gemini).ping()
+            return {"ok": True, "message": f"Gemini is working ({s.gemini.model})"}
+        if what == "captcha":
+            from .captcha import TwoCaptcha
+            if not s.captcha.api_key:
+                return {"ok": False, "message": "No 2captcha API key set"}
+            solver = TwoCaptcha(s.captcha.api_key)
+            try:
+                return {"ok": True, "message": f"2captcha balance: ${await solver.balance():.2f}"}
+            finally:
+                await solver.close()
+        if what == "proxy":
+            from .browser import BrowserPool
+            if not s.proxy.enabled or not s.proxy.server:
+                return {"ok": False, "message": "Proxy is disabled or has no server"}
+            async with BrowserPool(s) as pool:
+                ips = {}
+                for label, use in (("direct", False), ("proxy", True)):
+                    async with pool.context(use_proxy=use) as ctx:
+                        page = await ctx.new_page()
+                        await page.goto("https://api.ipify.org?format=json", timeout=30000)
+                        ips[label] = json.loads(await page.inner_text("body"))["ip"]
+            same = ips["direct"] == ips["proxy"]
+            return {"ok": not same, "message": f"Proxy IP {ips['proxy']} (your IP {ips['direct']})"
+                    + (" — proxy is NOT being used" if same else "")}
+        if what == "imap":
+            from .replies import test_connection
+            if not (s.imap.host and s.imap.username and s.imap.password):
+                return {"ok": False, "message": "Fill in host, username and password first"}
+            return {"ok": True, "message": await asyncio.to_thread(test_connection, s.imap)}
+        if what == "browser":
+            from .browser import BrowserPool
+            async with BrowserPool(s) as pool:
+                async with pool.context(use_proxy=False) as ctx:
+                    page = await ctx.new_page()
+                    await page.set_content("<h1>ok</h1>")
+            return {"ok": True, "message": "Browser launches correctly"}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "message": str(e).splitlines()[0][:300] if str(e) else type(e).__name__}
+    raise HTTPException(404, "Unknown test")
+
+
+# ------------------------------------------------------------------ campaigns
+class CampaignIn(BaseModel):
+    name: str
+    copy_from: int | None = None
+
+
+class CampaignPatch(BaseModel):
+    name: str | None = None
+    settings: CampaignSettings | None = None
+
+
+def _campaign_out(d: DB, c: dict) -> dict:
+    return {"id": c["id"], "name": c["name"], "created_at": c["created_at"], "updated_at": c["updated_at"],
+            "settings": c["settings"].model_dump(), "stats": d.stats(c["id"])}
+
+
+@app.get("/api/campaigns")
+async def list_campaigns(request: Request):
+    d = db(request)
+    return [_campaign_out(d, c) for c in d.campaigns()]
+
+
+@app.post("/api/campaigns")
+async def create_campaign(body: CampaignIn, request: Request):
+    d = db(request)
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(422, "Name is required")
+    settings = d.campaign(body.copy_from)["settings"] if body.copy_from and d.campaign(body.copy_from) else None
+    cid = d.create_campaign(name, settings)
+    return _campaign_out(d, d.campaign(cid))
+
+
+@app.get("/api/campaigns/{cid}")
+async def get_campaign(cid: int, request: Request):
+    d = db(request)
+    c = _campaign_or_404(d, cid)
+    out = _campaign_out(d, c)
+    out["skip_reasons"] = [{"reason": r, "label": REASONS.get(r, r), "count": n} for r, n in d.reason_counts(cid, S.SKIPPED).items()]
+    out["fail_reasons"] = [{"reason": r, "label": REASONS.get(r, r), "count": n} for r, n in d.reason_counts(cid, S.FAILED).items()]
+    out["activity"] = d.daily_activity(14, cid)
+    return out
+
+
+@app.patch("/api/campaigns/{cid}")
+async def patch_campaign(cid: int, body: CampaignPatch, request: Request):
+    d = db(request)
+    _campaign_or_404(d, cid)
+    d.update_campaign(cid, body.name.strip() if body.name else None, body.settings)
+    return _campaign_out(d, d.campaign(cid))
+
+
+@app.delete("/api/campaigns/{cid}")
+async def delete_campaign(cid: int, request: Request):
+    d = db(request)
+    _campaign_or_404(d, cid)
+    if (j := jobs(request).running()) and j.campaign_id == cid:
+        raise HTTPException(409, "Stop the running job first")
+    d.delete_campaign(cid)
+    from .paths import campaign_dir
+    shutil.rmtree(campaign_dir(cid), ignore_errors=True)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ CSV upload / import
+@app.post("/api/campaigns/{cid}/upload")
+async def upload_csv(cid: int, request: Request, file: UploadFile = File(...)):
+    _campaign_or_404(db(request), cid)
+    upload_id = uuid.uuid4().hex
+    dest = uploads_dir() / f"{upload_id}.csv"
+    with dest.open("wb") as fh:
+        shutil.copyfileobj(file.file, fh)
+    try:
+        info = preview(dest)
+    except Exception as e:  # noqa: BLE001
+        dest.unlink(missing_ok=True)
+        raise HTTPException(422, f"Couldn't read CSV: {e}")
+    if not info["headers"]:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(422, "The CSV has no header row")
+    return {"upload_id": upload_id, "filename": file.filename, **info}
+
+
+class ImportIn(BaseModel):
+    upload_id: str
+    columns: Columns
+
+
+@app.post("/api/campaigns/{cid}/import")
+async def import_csv(cid: int, body: ImportIn, request: Request):
+    d = db(request)
+    c = _campaign_or_404(d, cid)
+    path = uploads_dir() / f"{Path(body.upload_id).name}.csv"
+    if not path.exists():
+        raise HTTPException(404, "Upload expired — please upload the file again")
+    try:
+        leads, cols = load_leads(path, body.columns)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    result = d.add_leads(cid, leads, cols)
+    c["settings"].columns = Columns(**{k: v or "" for k, v in cols.items()})
+    d.update_campaign(cid, settings=c["settings"])
+    path.unlink(missing_ok=True)
+    return result
+
+
+# ------------------------------------------------------------------ leads
+@app.get("/api/campaigns/{cid}/leads")
+async def list_leads(cid: int, request: Request, status: str = "", q: str = "", page: int = 1, page_size: int = 50,
+                     replied: bool | None = None, approved: bool | None = None):
+    d = db(request)
+    statuses = [s for s in status.split(",") if s] or None
+    page_size = max(1, min(page_size, 500))
+    total = d.count_leads(cid, statuses, q, replied, approved)
+    items = d.leads(cid, statuses, search=q, replied=replied, approved=approved,
+                    limit=page_size, offset=(max(page, 1) - 1) * page_size, light=True)
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+@app.get("/api/campaigns/{cid}/review")
+async def review_queue(cid: int, request: Request):
+    d = db(request)
+    return d.leads(cid, [S.READY])
+
+
+@app.get("/api/leads/{lead_id}")
+async def get_lead(lead_id: int, request: Request):
+    d = db(request)
+    lead = _lead_or_404(d, lead_id)
+    lead["logs"] = d.lead_logs(lead_id)
+    lead["reason_text"] = REASONS.get(lead["reason"], lead["reason"])
+    lead["screenshot_filled"] = bool(lead["screenshot_filled"] and Path(lead["screenshot_filled"]).exists())
+    lead["screenshot_after"] = bool(lead["screenshot_after"] and Path(lead["screenshot_after"]).exists())
+    return lead
+
+
+class LeadPatch(BaseModel):
+    subject: str | None = None
+    message: str | None = None
+    approved: bool | None = None
+    contact_url: str | None = None
+
+
+@app.patch("/api/leads/{lead_id}")
+async def patch_lead(lead_id: int, body: LeadPatch, request: Request):
+    d = db(request)
+    _lead_or_404(d, lead_id)
+    fields = body.model_dump(exclude_none=True)
+    if fields:
+        d.update_lead(lead_id, **fields)
+    return await get_lead(lead_id, request)
+
+
+class BulkAction(BaseModel):
+    action: str
+    ids: list[int] = []
+    all_ready: bool = False
+
+
+ACTIONS = {"approve", "unapprove", "reject", "retry", "reset", "mark_replied", "unmark_replied", "suppress", "unskip"}
+
+
+def _apply_action(d: DB, lead: dict, action: str) -> None:
+    lid = lead["id"]
+    if action == "approve" and lead["status"] in (S.READY, S.FAILED):
+        d.update_lead(lid, approved=True)
+    elif action == "unapprove":
+        d.update_lead(lid, approved=False)
+    elif action == "reject" and lead["status"] in (S.READY, S.FAILED, S.EMAIL_ONLY, S.PENDING):
+        d.update_lead(lid, status=S.SKIPPED, reason="not_approved", approved=False)
+    elif action == "retry":
+        if lead["status"] == S.FAILED or (lead["status"] == S.SKIPPED and lead["reason"] == "not_approved" and lead["has_form"]):
+            d.update_lead(lid, status=S.READY, reason="", detail="")
+        elif lead["status"] in (S.ERROR, S.SKIPPED):
+            d.update_lead(lid, status=S.PENDING, reason="", detail="")
+    elif action == "reset":
+        d.update_lead(lid, status=S.PENDING, reason="", detail="", contact_url="", has_form=False, emails=[], subject="",
+                      message="", approved=False, sent_at=None, screenshot_filled="", screenshot_after="")
+    elif action == "mark_replied":
+        d.update_lead(lid, replied_at=S.now(), reply_from=lead["reply_from"] or "marked manually")
+    elif action == "unmark_replied":
+        d.update_lead(lid, replied_at=None, reply_from="", reply_subject="", reply_snippet="", opted_out=False)
+    elif action == "suppress":
+        if lead["domain"]:
+            d.suppress([lead["domain"]], source="manual", note=f"From campaign lead #{lid}")
+        if lead["status"] in (S.PENDING, S.READY, S.EMAIL_ONLY, S.FAILED, S.ERROR):
+            d.update_lead(lid, status=S.SKIPPED, reason="suppressed", approved=False)
+
+
+@app.post("/api/leads/{lead_id}/action")
+async def lead_action(lead_id: int, body: BulkAction, request: Request):
+    d = db(request)
+    if body.action not in ACTIONS:
+        raise HTTPException(422, "Unknown action")
+    _apply_action(d, _lead_or_404(d, lead_id), body.action)
+    return await get_lead(lead_id, request)
+
+
+@app.post("/api/campaigns/{cid}/leads/bulk")
+async def bulk_action(cid: int, body: BulkAction, request: Request):
+    d = db(request)
+    if body.action not in ACTIONS:
+        raise HTTPException(422, "Unknown action")
+    leads = d.leads(cid, [S.READY]) if body.all_ready else d.leads(cid, ids=body.ids or [-1])
+    for lead in leads:
+        _apply_action(d, lead, body.action)
+    return {"updated": len(leads)}
+
+
+@app.get("/api/leads/{lead_id}/screenshot/{tag}")
+async def screenshot(lead_id: int, tag: str, request: Request):
+    lead = _lead_or_404(db(request), lead_id)
+    path = lead.get(f"screenshot_{tag}") if tag in ("filled", "after") else None
+    if not path or not Path(path).exists():
+        raise HTTPException(404, "No screenshot")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+class PreviewIn(BaseModel):
+    lead_id: int | None = None
+    settings: CampaignSettings | None = None
+
+
+@app.post("/api/campaigns/{cid}/preview-message")
+async def preview_message(cid: int, body: PreviewIn, request: Request):
+    """Write a sample message with the (possibly unsaved) campaign settings, for a real or a demo lead."""
+    from .llm import LLMError
+    from .runner import Runner
+
+    d = db(request)
+    c = _campaign_or_404(d, cid)
+    if body.settings:
+        c = {**c, "settings": body.settings}
+    lead = d.lead(body.lead_id) if body.lead_id else None
+    if not lead:
+        candidates = d.leads(cid, [S.READY, S.EMAIL_ONLY, S.SENT, S.SENT_UNCONFIRMED], limit=1)
+        lead = candidates[0] if candidates else None
+    demo = lead is None
+    if demo:
+        lead = {"id": 0, "domain": "brightplumbing.com", "company": "Bright Plumbing", "first_name": "", "data": {
+            "company": "Bright Plumbing"}, "site_summary": "Title: Bright Plumbing – 24/7 emergency plumbers in Austin, TX\n"
+            "Text: Family-run plumbers serving Austin since 1998. Water heaters, leak detection, drain cleaning."}
+    runner = Runner(d, d.get_settings(), c, reporter=None)  # type: ignore[arg-type]
+    try:
+        subject, message = await runner.write(lead, lead.get("site_summary", ""))
+    except LLMError as e:
+        raise HTTPException(422, str(e))
+    return {"subject": subject, "message": message, "lead": {"id": lead["id"], "domain": lead["domain"]}, "demo": demo}
+
+
+@app.get("/api/campaigns/{cid}/export/{kind}.csv")
+async def export(cid: int, kind: str, request: Request):
+    d = db(request)
+    c = _campaign_or_404(d, cid)
+    if kind not in KINDS:
+        raise HTTPException(404)
+    safe = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in c["name"]).strip("-") or "campaign"
+    return Response(export_csv(d, cid, kind), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{safe}-{kind}.csv"'})
+
+
+@app.get("/api/campaigns/{cid}/emails")
+async def campaign_emails(cid: int, request: Request, q: str = ""):
+    d = db(request)
+    out = []
+    for l in d.leads(cid, search=q):
+        for e in l["emails"]:
+            out.append({**e, "lead_id": l["id"], "domain": l["domain"], "company": l["company"], "status": l["status"],
+                        "has_form": l["has_form"], "replied": bool(l["replied_at"])})
+    return out
+
+
+# ------------------------------------------------------------------ jobs
+class JobIn(BaseModel):
+    kind: str
+    limit: int | None = None
+    retry: bool = False
+    retry_failed: bool = False
+    lead_ids: list[int] | None = None
+    since_days: int = 30
+
+
+@app.post("/api/campaigns/{cid}/jobs")
+async def start_job(cid: int, body: JobIn, request: Request):
+    _campaign_or_404(db(request), cid)
+    try:
+        job_id = jobs(request).start(body.kind, cid, body.model_dump(exclude={"kind"}))
+    except Busy as e:
+        raise HTTPException(409, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return db(request).job(job_id)
+
+
+@app.post("/api/replies/check")
+async def check_replies(request: Request, since_days: int = 30):
+    try:
+        job_id = jobs(request).start("check_replies", None, {"since_days": since_days})
+    except Busy as e:
+        raise HTTPException(409, str(e))
+    return db(request).job(job_id)
+
+
+@app.get("/api/jobs")
+async def list_jobs(request: Request, campaign_id: int | None = None, limit: int = 50):
+    return db(request).jobs(campaign_id, limit)
+
+
+@app.get("/api/jobs/current")
+async def current_job(request: Request):
+    return jobs(request).snapshot()
+
+
+@app.get("/api/jobs/{job_id}")
+async def get_job(job_id: int, request: Request, after: int = 0):
+    d = db(request)
+    job = d.job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    running = jobs(request).running()
+    if running and running.id == job_id:
+        job["progress"] = running.progress
+    job["logs"] = d.logs(job_id, after)
+    return job
+
+
+@app.post("/api/jobs/{job_id}/stop")
+async def stop_job(job_id: int, request: Request):
+    return {"ok": jobs(request).stop(job_id)}
+
+
+@app.get("/api/jobs/{job_id}/events")
+async def job_events(job_id: int, request: Request):
+    manager = jobs(request)
+    q = manager.subscribe(job_id)
+
+    async def stream():
+        if q is None:
+            yield f"data: {json.dumps({'type': 'status', 'status': 'finished'})}\n\n"
+            return
+        try:
+            while True:
+                try:
+                    event = await asyncio.wait_for(q.get(), timeout=15)
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+                    continue
+                if event is None:
+                    break
+                yield f"data: {json.dumps(event)}\n\n"
+                if await request.is_disconnected():
+                    break
+        finally:
+            manager.unsubscribe(job_id, q)
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ------------------------------------------------------------------ live view & resources
+@app.get("/api/live")
+async def live_status(request: Request):
+    from .live import hub
+    job = jobs(request).running()
+    return {**hub.snapshot(), "running": bool(job and job.id == hub.job_id)}
+
+
+@app.get("/api/live/{slot}/frame.jpg")
+async def live_frame(slot: int):
+    from .live import hub
+    s = hub._slot(slot)
+    if not s or not s.frame:
+        raise HTTPException(404, "No frame yet")
+    return Response(s.frame, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/live/frames")
+async def live_frames(request: Request, fps: float = 4.0):
+    """One SSE stream carrying every browser's latest screen (base64 JPEG), so any number of
+    browsers costs a single connection (browsers allow only ~6 per site)."""
+    from .live import hub
+    interval = 1 / max(0.5, min(fps, 10))
+
+    async def gen():
+        sent: dict[int, int] = {}
+        job = object()
+        while not await request.is_disconnected():
+            if hub.job_id != job:
+                job, sent = hub.job_id, {}
+            for slot in list(hub.slots):
+                if slot.frame_b64 and sent.get(slot.index) != slot.frame_id:
+                    sent[slot.index] = slot.frame_id
+                    yield f"data: {json.dumps({'job': hub.job_id, 'slot': slot.index, 'id': slot.frame_id, 'jpeg': slot.frame_b64})}\n\n"
+            await asyncio.sleep(interval)   # frame-rate cap
+            if not await hub.wait(timeout=15):
+                yield ": ping\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/system/resources")
+async def system_resources(request: Request):
+    from .resources import recommend, specs, usage
+    s = db(request).get_settings()
+    sp = specs()
+    return {"specs": sp, "usage": usage(), "recommendation": recommend(sp, s.browser.headless),
+            "concurrency": s.browser.concurrency, "headless": s.browser.headless}
+
+
+# ------------------------------------------------------------------ suppression
+class SuppressIn(BaseModel):
+    values: list[str]
+    note: str = ""
+
+
+@app.get("/api/suppression")
+async def get_suppression(request: Request):
+    return db(request).suppression()
+
+
+@app.post("/api/suppression")
+async def add_suppression(body: SuppressIn, request: Request):
+    vals = []
+    for v in body.values:
+        for part in v.replace(",", "\n").splitlines():
+            part = part.strip().lower()
+            if part.startswith("http"):
+                from .leads import domain_of
+                part = domain_of(part)
+            if part:
+                vals.append(part)
+    return {"added": db(request).suppress(vals, "manual", body.note)}
+
+
+@app.delete("/api/suppression/{value:path}")
+async def delete_suppression(value: str, request: Request):
+    db(request).unsuppress(value)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ frontend
+@app.get("/{path:path}", include_in_schema=False)
+async def spa(path: str):
+    if path.startswith("api/"):
+        raise HTTPException(404)
+    if not (WEB_DIST / "index.html").exists():
+        return Response("<h2>Hit-Sniper UI isn't built yet.</h2><p>Run <code>cd web && npm install && npm run build</code>, "
+                        "then reload. (API is running at <a href='/docs'>/docs</a>.)</p>", media_type="text/html")
+    target = (WEB_DIST / path).resolve()
+    if path and target.is_file() and WEB_DIST in target.parents:
+        cache = "public, max-age=31536000, immutable" if "/assets/" in f"/{path}" else "no-cache"
+        return FileResponse(target, headers={"Cache-Control": cache})
+    return FileResponse(WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"})

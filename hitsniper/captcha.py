@@ -162,3 +162,32 @@ class TwoCaptcha:
                 return token, float(res.get("cost") or 0)
             await asyncio.sleep(5)
         raise CaptchaError("timed out waiting for 2captcha")
+
+
+TOKEN_JS = r"""
+() => {
+  const sel = 'textarea[name="g-recaptcha-response"], textarea[name="h-captcha-response"], input[name="cf-turnstile-response"]';
+  const t = [...document.querySelectorAll(sel)].map(e => e.value).find(v => v && v.length > 20);
+  return t || null;
+}
+"""
+
+
+def needs_human(info: CaptchaInfo) -> bool:
+    """Visible challenges a person (or 2captcha) has to solve. Invisible ones run by themselves in a real browser."""
+    return info.type == "hcaptcha" or (info.type == "recaptcha_v2" and not info.data.get("invisible"))
+
+
+async def wait_for_manual(frames: list[Frame], seconds: int) -> str | None:
+    """Poll until someone solves the captcha in the visible browser window."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        for frame in frames:
+            try:
+                token = await frame.evaluate(TOKEN_JS)
+            except Exception:  # noqa: BLE001
+                continue
+            if token:
+                return token
+        await asyncio.sleep(1)
+    return None

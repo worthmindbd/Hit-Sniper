@@ -1,66 +1,103 @@
 # Hit-Sniper
 
-Contact-form outreach automation. For each website in your leads CSV it:
+Contact-form outreach, managed from a local web app. Upload a CSV of lead websites and Hit-Sniper will:
 
-1. Opens the site and looks for a contact form: on the homepage, through "Contact" links (including other languages), and at common paths like `/contact-us`.
-2. Collects every email address it finds: `mailto:` links, plain-text emails, and Cloudflare-obfuscated emails.
-3. Writes a personalized message with **Gemini**, based on your persona and the lead's website, or fills in your template.
-4. Fills the form: your name, email, company, subject, message, required dropdowns and consent boxes. It never fills hidden honeypot fields or ticks newsletter boxes.
-5. Solves reCAPTCHA v2/v3, hCaptcha and Turnstile through **2captcha** (optional).
-6. Submits the form, checks for a confirmation and takes screenshots.
+1. **Visit each site** and find the contact form: on the homepage, through "Contact" links in several languages, or at common paths like `/contact-us`. It recognises page-builder forms that don't use a standard form tag, and forms inside iframes.
+2. **Collect every email address** it finds: `mailto:` links, plain text, and Cloudflare-hidden addresses. Each address gets a DNS check that its domain can receive mail.
+3. **Write a personalized message** with Gemini, based on your persona, your offer and what the lead's website says. Template mode needs no AI.
+4. **Let you review** every message, with keyboard shortcuts for approving, rejecting and moving through the list.
+5. **Fill and submit the form** like a person would. It types your details, picks sensible dropdown options, ticks consent boxes, and never fills hidden honeypot fields or newsletter boxes. It checks for a confirmation and takes screenshots before and after.
+6. **Track replies** through your inbox (IMAP). Opt-outs are added to the suppression list automatically.
 
-Leads with **no form and no email are skipped** and listed in `skipped.csv` with the reason.
-Leads with an email but no form are recorded in `emails.csv`, with a ready-written message.
+Leads with no form and no email are skipped. Every skipped lead is listed with its reason.
 
 ## Setup
 
-```bash
-uv sync
-uv run playwright install chromium
-cp config.example.yaml config.yaml
-cp .env.example .env                    # add GEMINI_API_KEY (and TWOCAPTCHA_API_KEY / PROXY_PASSWORD if used)
-cp suppression.example.txt suppression.txt
-# put your leads in leads.csv (needs a website column; company / first name / country are optional)
-uv run hitsniper check                  # tests CSV, Gemini key, 2captcha balance, proxy IP
-```
-
-## Workflow
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 20 or later.
 
 ```bash
-uv run hitsniper prepare --limit 20     # visit sites, find forms/emails, write messages. Submits nothing.
-#   → open output/<campaign>/review.csv, edit messages, set approve=no on any you don't want
-uv run hitsniper send --dry-run         # fills forms + screenshots, doesn't submit. Check the screenshots.
-uv run hitsniper send                   # submits approved forms
-uv run hitsniper report                 # summary + regenerate CSVs at any time
+./scripts/setup.sh          # Python deps, Chromium, builds the web UI
+uv run hitsniper ui         # → http://localhost:8000
 ```
 
-`hitsniper run` runs prepare and send in one go, without the review step.
-Progress is saved in `hitsniper.db`, so you can stop at any time and rerun. No site is ever submitted twice.
+Then open **Settings** and fill in your sender details. Add a Gemini API key if you want AI-written messages ([aistudio.google.com](https://aistudio.google.com)).
 
-Retry options: `prepare --retry` (sites that errored), `send --retry-failed` (failed submissions).
+## Workflow (all in the UI)
 
-## Output (`output/<campaign>/`)
+1. **New campaign** → upload your CSV → map the columns. Only a website column is required; company, first name and country are optional.
+2. **Message & settings** tab: describe who you are and what you offer, or write a template. Click **Generate preview**.
+3. **Find contacts**: start with "Test on the first 10 leads". Progress streams live.
+4. **Review** tab: edit and approve messages (`A` approve · `R` reject · `J`/`K` move).
+5. **Dry run** (in the ▾ menu next to Find contacts): fills forms without submitting. Check the screenshots in a lead's panel.
+6. **Send**: submits approved forms, with random pauses in between and within your daily cap.
+7. **Emails** tab: copy or export the addresses found on sites without a form. Each one comes with a ready-written message.
 
-| File | Contents |
-|---|---|
-| `results.csv` | Every lead: status, reason, contact page, emails, message, captcha cost, screenshot path |
-| `emails.csv` | One row per collected email, with where it was found and, for no-form leads, a written message |
-| `skipped.csv` | Skipped leads and why: no form/email, unreachable, blocked, no-solicitation, duplicate, suppressed… |
-| `review.csv` | Messages waiting for approval before `send` |
-| `screenshots/` | `*_filled.png` (before submit) and `*_after.png` (after submit) |
+Every action is also available from the lead panel: click any row or any domain in a log.
 
-Statuses: `sent` (confirmation seen), `sent_unconfirmed` (no error, but no clear confirmation; check the screenshot),
-`ready`, `email_only`, `failed`, `skipped`, `error`.
+## Live view
 
-## Options worth knowing
+**Live view** in the sidebar shows every browser at once, while it works.
 
-- **Template mode** (`message.mode: template`) needs no Gemini calls for writing. `{column}` uses any CSV column, and `[[Hi|Hello]]` picks one option at random.
-- **Proxy:** `{session}` and `{country}` in the proxy username are replaced for each lead. Each lead gets one sticky residential IP, in the lead's country when the CSV has a 2-letter country code.
-- **Captcha budget:** `captcha.max_spend_usd` stops solving once the campaign has spent that much.
-- **Safety rails:** the suppression list, `domain_cooldown_days` across campaigns, skipping sites that say "no solicitations", `max_submissions_per_run`, and random delays between submissions.
-- `browser.headless: false` shows the browser while it works.
+- **Each tile shows:** that browser's current page, its address, the step it's on ("Checking /contact", "Filling in the form", "Solving the captcha"…), how long it has been on the site, and the result once it finishes.
+- **Enlarge:** click a tile to watch one browser full-size.
+- **How it's streamed:** frames come from Chromium's own screencast. All browsers share one connection, so watching 10 costs about the same as watching one. This works in headless mode too.
+- **Elsewhere:** a strip of small live screens appears in the campaign's run panel. The floating job card has a **Watch** button.
 
-## Testing locally
+**Browsers at the same time:** Hit-Sniper reads your CPU and free memory and recommends a number. Each browser needs about 350 MB and part of a core while pages load. On a 4-core / 16 GB laptop that's 4, with up to 8 possible while you're not using it. The same card shows live CPU and memory use, and how much the automation's browsers use. Change the number there or in Settings → Browser; it applies to the next run.
 
-`tests/serve.py` serves five fake lead sites on `127.0.0.1`–`127.0.0.5`: a contact form with a honeypot, an email-only site, an empty site, a builder form without a `<form>` tag, and a "no solicitations" site.
-Run `uv run python tests/serve.py 8765`, then point a leads CSV at `http://127.0.0.N:8765`.
+## Local vs. cloud (VPS)
+
+Pick one in **Settings → Environment**. The dashboard checklist adapts to your choice.
+
+| | Local computer | Cloud / VPS |
+|---|---|---|
+| IP address | Your home connection, already residential | Datacenter IPs get blocked, so a **residential proxy** is required |
+| Captcha | **Don't solve**: invisible captchas (reCAPTCHA v3, Turnstile) usually pass on their own. **I'll solve them**: the browser window pops up and waits for you. | **2captcha** is required |
+| Browser | Headless or visible | Headless |
+| Access | `hitsniper ui` (only reachable from this machine) | Set `HITSNIPER_PASSWORD`, then `hitsniper ui --host 0.0.0.0` |
+
+Proxy username templates support `{session}` (one sticky IP per lead) and `{country}` (taken from the lead's country column).
+
+## Reply tracking
+
+- **Plus-addressing** puts `you+hs123@domain.com` in each form, so every reply maps to its lead.
+- **UTM tags** are added to your website link in messages, so visits show up per lead in your analytics.
+- **Inbox (IMAP)**: under Settings → Reply tracking. **Activity → Check inbox** marks replied leads and detects opt-outs like "unsubscribe", "not interested" or "remove me". Gmail needs an App Password.
+
+## Safety rails
+
+Hit-Sniper has these built in:
+
+- A daily cap and a per-run cap.
+- Random pauses between submissions.
+- A domain cooldown that applies across campaigns.
+- Skipping sites that say "no solicitations".
+- A global suppression list.
+- Approval before sending (on by default).
+
+Use your real name and company, and include an opt-out line in your message. Know the rules where your leads are: CAN-SPAM in the US, GDPR in the EU, CASL in Canada.
+
+## Command line
+
+The web UI covers everything. These commands are useful for scripting:
+
+```bash
+uv run hitsniper campaigns                       # list
+uv run hitsniper import leads.csv -C "My campaign"
+uv run hitsniper prepare -C "My campaign" --limit 20
+uv run hitsniper send -C "My campaign" --dry-run
+uv run hitsniper replies
+uv run hitsniper export -C "My campaign" --out ./exports
+```
+
+## Development
+
+```bash
+uv run hitsniper ui --reload          # API on :8000, auto-reloads Python
+cd web && npm run dev                 # UI on :5173 with hot reload (proxies /api to :8000)
+uv run pytest                         # backend tests (uses fake sites in tests/site)
+cd web && npx tsc -b && npx eslint src
+```
+
+- **Backend:** FastAPI + Playwright + SQLite (`hitsniper/`). Data lives in `data/`.
+- **Frontend:** React, Vite, Tailwind and shadcn/ui (`web/`), built into `hitsniper/web/dist`.

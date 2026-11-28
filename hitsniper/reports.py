@@ -1,14 +1,10 @@
-"""CSV exports and the end-of-run summary."""
+"""CSV exports (results / emails / skipped)."""
 from __future__ import annotations
 
 import csv
-from pathlib import Path
-
-from rich.console import Console
-from rich.table import Table
+import io
 
 from . import db as S
-from .config import Config
 from .db import DB
 
 REASONS = {
@@ -19,21 +15,33 @@ REASONS = {
     "suppressed": "On suppression list",
     "recently_contacted": "Contacted recently (cooldown)",
     "duplicate_in_csv": "Duplicate domain in CSV",
-    "invalid_url": "Missing/invalid website",
+    "invalid_url": "Missing or invalid website",
     "not_approved": "Rejected in review",
+    "form_not_found": "Form disappeared",
+    "no_message_field": "Form has no message field",
+    "unknown_required_fields": "Couldn't fill required fields",
+    "captcha_required": "Captcha needs solving",
+    "captcha_failed": "Captcha solving failed",
+    "captcha_timeout": "Captcha not solved in time",
+    "captcha_budget": "Captcha budget used up",
+    "submit_failed": "Submission rejected",
+    "llm_error": "Message generation failed",
+    "exception": "Unexpected error",
 }
 
-
-def _write(path: Path, header: list[str], rows: list[dict]) -> None:
-    with path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=header, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+KINDS = ("results", "emails", "skipped")
 
 
-def export(cfg: Config, db: DB) -> dict[str, Path]:
-    out = cfg.campaign_dir
-    leads = db.leads(cfg.campaign)
+def _csv(header: list[str], rows: list[dict]) -> str:
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=header, extrasaction="ignore")
+    w.writeheader()
+    w.writerows(rows)
+    return buf.getvalue()
+
+
+def export_csv(db: DB, cid: int, kind: str) -> str:
+    leads = db.leads(cid)
     lead_cols: list[str] = []
     for l in leads:
         for k in l["data"]:
@@ -41,84 +49,30 @@ def export(cfg: Config, db: DB) -> dict[str, Path]:
                 lead_cols.append(k)
 
     def base(l: dict) -> dict:
-        return {**l["data"], "row": l["row_num"], "domain": l["domain"], "website": l["url"]}
+        return {**l["data"], "row": l["row_num"], "domain": l["domain"] or "", "website": l["url"] or ""}
 
-    # every collected email, one row per address
-    email_rows = []
-    for l in leads:
-        for e in l["emails"]:
-            email_rows.append({**base(l), "email": e["email"], "email_source": e["type"], "found_on": e["found_on"],
-                               "has_contact_form": "yes" if l["has_form"] else "no", "lead_status": l["status"],
-                               "subject": l["subject"] if not l["has_form"] else "",
-                               "message": l["message"] if not l["has_form"] else ""})
-    paths = {
-        "emails": out / "emails.csv",
-        "skipped": out / "skipped.csv",
-        "results": out / "results.csv",
-        "review": out / "review.csv",
-    }
-    _write(paths["emails"], ["row", "domain", "website", "email", "email_source", "found_on", "has_contact_form",
-                             "lead_status", "subject", "message", *lead_cols], email_rows)
+    if kind == "emails":
+        rows = []
+        for l in leads:
+            for e in l["emails"]:
+                rows.append({**base(l), "email": e["email"], "email_source": e["type"], "found_on": e["found_on"],
+                             "deliverable": {True: "yes", False: "no"}.get(e.get("valid"), "unknown"),
+                             "has_contact_form": "yes" if l["has_form"] else "no", "lead_status": l["status"],
+                             "subject": l["subject"] if not l["has_form"] else "",
+                             "message": l["message"] if not l["has_form"] else ""})
+        return _csv(["row", "domain", "website", "email", "deliverable", "email_source", "found_on", "has_contact_form",
+                     "lead_status", "subject", "message", *lead_cols], rows)
 
-    skipped = [{**base(l), "reason": l["reason"], "reason_text": REASONS.get(l["reason"], l["reason"]),
-                "detail": l["detail"]} for l in leads if l["status"] == S.SKIPPED]
-    _write(paths["skipped"], ["row", "domain", "website", "reason", "reason_text", "detail", *lead_cols], skipped)
+    if kind == "skipped":
+        rows = [{**base(l), "reason": l["reason"], "reason_text": REASONS.get(l["reason"], l["reason"]),
+                 "detail": l["detail"]} for l in leads if l["status"] == S.SKIPPED]
+        return _csv(["row", "domain", "website", "reason", "reason_text", "detail", *lead_cols], rows)
 
-    results = [{**base(l), "status": l["status"], "reason": l["reason"], "detail": l["detail"],
-                "contact_url": l["contact_url"], "emails": "; ".join(e["email"] for e in l["emails"]),
-                "captcha": l["captcha"], "captcha_cost": f"{l['captcha_cost']:.4f}" if l["captcha_cost"] else "",
-                "sent_at": l["sent_at"] or "", "subject": l["subject"], "message": l["message"],
-                "screenshot": l["screenshot"]} for l in leads]
-    _write(paths["results"], ["row", "domain", "website", "status", "reason", "detail", "contact_url", "emails",
-                              "captcha", "captcha_cost", "sent_at", "subject", "message", "screenshot", *lead_cols],
-           results)
-    return paths
-
-
-def write_review(cfg: Config, db: DB) -> Path | None:
-    ready = db.leads(cfg.campaign, [S.READY])
-    if not ready:
-        return None
-    path = cfg.campaign_dir / "review.csv"
-    rows = [{"lead_id": l["id"], "approve": "yes", "domain": l["domain"], "contact_url": l["contact_url"],
-             "subject": l["subject"], "message": l["message"]} for l in ready]
-    _write(path, ["lead_id", "approve", "domain", "contact_url", "subject", "message"], rows)
-    return path
-
-
-def summary(cfg: Config, db: DB, console: Console) -> None:
-    counts = db.counts(cfg.campaign)
-    total = sum(counts.values())
-    t = Table(title=f"Campaign: {cfg.campaign}", show_header=True, header_style="bold")
-    t.add_column("Status")
-    t.add_column("Leads", justify="right")
-    labels = [
-        (S.SENT, "Sent (confirmed)"), (S.SENT_UNCONFIRMED, "Sent (unconfirmed)"),
-        (S.READY, "Ready to send (form found)"), (S.EMAIL_ONLY, "Email only (no form)"),
-        (S.FAILED, "Failed"), (S.ERROR, "Error during prepare"), (S.PENDING, "Not visited yet"),
-        (S.SKIPPED, "Skipped"),
-    ]
-    for key, label in labels:
-        if counts.get(key):
-            t.add_row(label, str(counts[key]))
-    t.add_row("[bold]Total[/]", f"[bold]{total}[/]")
-    console.print()
-    console.print(t)
-
-    for status, title in ((S.SKIPPED, "Skipped"), (S.FAILED, "Failed")):
-        reasons = db.reason_counts(cfg.campaign, status)
-        if reasons:
-            rt = Table(title=f"{title} — by reason", show_header=False)
-            for r, n in reasons.items():
-                rt.add_row(REASONS.get(r, r), str(n))
-            console.print(rt)
-
-    emails = sum(len(l["emails"]) for l in db.leads(cfg.campaign))
-    spend = db.captcha_spend(cfg.campaign)
-    console.print(f"Emails collected: [bold]{emails}[/]" + (f"   Captcha spend: [bold]${spend:.3f}[/]" if spend else ""))
-    paths = export(cfg, db)
-    console.print(f"\nReports in [bold]{cfg.campaign_dir}[/]:")
-    console.print(f"  results.csv  – every lead with status\n  emails.csv   – all collected email addresses\n"
-                  f"  skipped.csv  – skipped leads with reason")
-    if paths["review"].exists():
-        console.print("  review.csv   – messages awaiting your approval")
+    rows = [{**base(l), "status": l["status"], "reason": REASONS.get(l["reason"], l["reason"]), "detail": l["detail"],
+             "contact_url": l["contact_url"], "emails": "; ".join(e["email"] for e in l["emails"]),
+             "captcha": l["captcha"], "captcha_cost": f"{l['captcha_cost']:.4f}" if l["captcha_cost"] else "",
+             "sent_at": l["sent_at"] or "", "replied_at": l["replied_at"] or "", "reply_from": l["reply_from"],
+             "opted_out": "yes" if l["opted_out"] else "", "subject": l["subject"], "message": l["message"]}
+            for l in leads]
+    return _csv(["row", "domain", "website", "status", "reason", "detail", "contact_url", "emails", "captcha",
+                 "captcha_cost", "sent_at", "replied_at", "reply_from", "opted_out", "subject", "message", *lead_cols], rows)

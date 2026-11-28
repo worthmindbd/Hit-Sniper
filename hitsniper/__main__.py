@@ -1,126 +1,133 @@
-"""Command line interface: `hitsniper prepare | send | run | report | check`."""
+"""Command line: `hitsniper ui` starts the web app. The other commands run the same jobs from the terminal."""
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 
 import typer
+from dotenv import load_dotenv
 from rich.console import Console
+from rich.table import Table
 
-from .config import load_config
-from .reports import summary, write_review
-from .runner import Runner
+from .paths import ROOT, db_path
 
-app = typer.Typer(add_completion=False, help="Contact-form outreach: find forms, write messages, submit, collect emails.")
+load_dotenv(ROOT / ".env")
+load_dotenv(Path.cwd() / ".env")
+
+app = typer.Typer(add_completion=False, no_args_is_help=True,
+                  help="Hit-Sniper — contact-form outreach. Run `hitsniper ui` and open the browser.")
 console = Console()
-ConfigOpt = typer.Option("config.yaml", "--config", "-c", help="Path to config file")
+
+STYLE = {"success": "green", "error": "red", "warn": "yellow", "skip": "dim", "action": "bold cyan", "info": "blue"}
+ICON = {"success": "✓", "error": "✗", "warn": "!", "skip": "–", "action": "→", "info": "·"}
 
 
-def _runner(config: str) -> Runner:
-    try:
-        return Runner(load_config(config), console)
-    except (FileNotFoundError, ValueError) as e:
-        console.print(f"[red]{e}[/]")
+class ConsoleReporter:
+    def log(self, level: str, message: str, lead: dict | None = None) -> None:
+        who = f"[bold]{lead['domain'] or lead['url']}[/] " if lead else ""
+        console.print(f"[{STYLE.get(level, 'white')}]{ICON.get(level, '·')}[/] {who}{message}")
+
+    def progress(self, done: int, total: int, **counts: int) -> None:
+        pass
+
+
+def _db():
+    from .db import DB
+    return DB(db_path())
+
+
+def _campaign(d, name_or_id: str) -> dict:
+    c = d.campaign(int(name_or_id)) if name_or_id.isdigit() else d.campaign_by_name(name_or_id)
+    if not c:
+        console.print(f"[red]Campaign {name_or_id!r} not found.[/] See `hitsniper campaigns`.")
         raise typer.Exit(1)
+    return c
 
 
 @app.command()
-def prepare(config: str = ConfigOpt,
-            limit: int = typer.Option(0, help="Only process this many leads"),
-            retry: bool = typer.Option(False, help="Also retry leads that errored last time")):
-    """Visit lead websites, find contact forms + emails, write messages. Nothing is submitted."""
-    r = _runner(config)
-    asyncio.run(r.prepare(limit or None, retry))
-    review = write_review(r.cfg, r.db)
-    summary(r.cfg, r.db, console)
-    if review:
-        console.print(f"\nReview/edit messages in [bold]{review}[/] (set approve=no to skip), then run "
-                      f"[bold]hitsniper send[/] (try [bold]--dry-run[/] first).")
+def ui(host: str = typer.Option("127.0.0.1", help="Use 0.0.0.0 on a VPS (requires HITSNIPER_PASSWORD)"),
+       port: int = typer.Option(8000),
+       reload: bool = typer.Option(False, help="Auto-reload on code changes (development)")):
+    """Start the web UI."""
+    import uvicorn
+    if host not in ("127.0.0.1", "localhost") and not os.environ.get("HITSNIPER_PASSWORD"):
+        console.print("[red]Refusing to listen on a public address without a password.[/] "
+                      "Set HITSNIPER_PASSWORD in .env (or the environment) first.")
+        raise typer.Exit(1)
+    console.print(f"\n  [bold]Hit-Sniper[/] → [link=http://{host}:{port}]http://{'localhost' if host == '127.0.0.1' else host}:{port}[/link]\n")
+    uvicorn.run("hitsniper.server:app", host=host, port=port, reload=reload, log_level="warning")
 
 
 @app.command()
-def send(config: str = ConfigOpt,
-         dry_run: bool = typer.Option(False, "--dry-run", help="Fill forms and screenshot, but don't submit"),
-         retry_failed: bool = typer.Option(False, help="Also retry previously failed submissions"),
-         no_review: bool = typer.Option(False, "--no-review", help="Ignore review.csv"),
-         limit: int = typer.Option(0, help="Max forms to submit this run")):
-    """Submit contact forms for prepared leads."""
-    r = _runner(config)
-    review = r.cfg.campaign_dir / "review.csv"
-    if review.exists() and not no_review and not dry_run:
-        ok, no = r.apply_review(review)
-        console.print(f"review.csv: {ok} approved, {no} rejected")
-    asyncio.run(r.send(dry_run, retry_failed, limit or None))
-    summary(r.cfg, r.db, console)
+def campaigns():
+    """List campaigns."""
+    d = _db()
+    t = Table("ID", "Name", "Leads", "Ready", "Sent", "Replied", "Emails")
+    for c in d.campaigns():
+        s = d.stats(c["id"])
+        t.add_row(str(c["id"]), c["name"], str(s["total"]), str(s["by_status"]["ready"]), str(s["sent"]),
+                  str(s["replied"]), str(s["emails"]))
+    console.print(t)
+
+
+@app.command("import")
+def import_csv(csv_path: Path, campaign: str = typer.Option(..., "--campaign", "-C", help="Campaign name (created if new)")):
+    """Import a leads CSV into a campaign."""
+    from .leads import load_leads
+    d = _db()
+    c = d.campaign_by_name(campaign) or d.campaign(d.create_campaign(campaign))
+    leads, cols = load_leads(csv_path, c["settings"].columns)
+    r = d.add_leads(c["id"], leads, cols)
+    console.print(f"Imported {r['added']} lead(s) into [bold]{c['name']}[/] (#{c['id']}) — "
+                  f"{r['duplicates']} duplicate(s), {r['invalid']} invalid. Columns: {cols}")
+
+
+def _run(campaign: str | None, coro_fn):
+    from .runner import Runner
+    d = _db()
+    c = _campaign(d, campaign) if campaign else None
+    runner = Runner(d, d.get_settings(), c, ConsoleReporter())
+    try:
+        asyncio.run(coro_fn(runner))
+    except KeyboardInterrupt:
+        console.print("[yellow]Interrupted.[/]")
+    if c:
+        s = d.stats(c["id"])
+        console.print(f"\n[bold]{c['name']}[/]: {s['total']} leads · {s['by_status']['ready']} ready · {s['sent']} sent · "
+                      f"{s['by_status']['email_only']} email-only · {s['by_status']['skipped']} skipped · "
+                      f"{s['by_status']['failed']} failed · {s['emails']} emails")
 
 
 @app.command()
-def run(config: str = ConfigOpt,
-        limit: int = typer.Option(0, help="Only process this many leads"),
-        dry_run: bool = typer.Option(False, "--dry-run", help="Don't submit")):
-    """prepare + send in one go, skipping manual review."""
-    r = _runner(config)
-
-    async def both():
-        await r.prepare(limit or None)
-        await r.send(dry_run, False, limit or None)
-    asyncio.run(both())
-    summary(r.cfg, r.db, console)
+def prepare(campaign: str = typer.Option(..., "--campaign", "-C"), limit: int = 0, retry: bool = False):
+    """Visit sites, find forms + emails, write messages."""
+    _run(campaign, lambda r: r.prepare(limit or None, retry))
 
 
 @app.command()
-def report(config: str = ConfigOpt):
-    """Print the summary and regenerate results.csv / emails.csv / skipped.csv."""
-    r = _runner(config)
-    r.load_csv()
-    summary(r.cfg, r.db, console)
+def send(campaign: str = typer.Option(..., "--campaign", "-C"), limit: int = 0,
+         dry_run: bool = typer.Option(False, "--dry-run"), retry_failed: bool = False):
+    """Submit forms for approved leads."""
+    _run(campaign, lambda r: r.send(dry_run, retry_failed, limit or None))
 
 
 @app.command()
-def check(config: str = ConfigOpt):
-    """Test the Gemini key, 2captcha balance and proxy."""
-    r = _runner(config)
-    cfg = r.cfg
+def replies(since_days: int = 30):
+    """Check the inbox for replies and opt-outs."""
+    _run(None, lambda r: r.check_replies(since_days))
 
-    async def go():
-        from .browser import BrowserPool
-        from .captcha import TwoCaptcha
-        from .leads import load_leads
-        try:
-            leads, cols = load_leads(cfg.path(cfg.leads_csv), cfg.columns)
-            console.print(f"[green]✓[/] Leads CSV: {len(leads)} rows, columns → {cols}")
-        except Exception as e:  # noqa: BLE001
-            console.print(f"[red]✗[/] Leads CSV: {e}")
-        if cfg.gemini.api_key:
-            try:
-                s, _ = await r.gemini.write_message({"company": "Acme Plumbing"}, "Title: Acme Plumbing – 24/7 emergency plumbers in Austin")
-                console.print(f"[green]✓[/] Gemini ({cfg.gemini.model}) works. Sample subject: {s!r}")
-            except Exception as e:  # noqa: BLE001
-                console.print(f"[red]✗[/] Gemini: {e}")
-        if cfg.captcha.enabled:
-            solver = TwoCaptcha(cfg.captcha.api_key)
-            try:
-                console.print(f"[green]✓[/] 2captcha balance: ${await solver.balance():.2f}")
-            except Exception as e:  # noqa: BLE001
-                console.print(f"[red]✗[/] 2captcha: {e}")
-            finally:
-                await solver.close()
-        else:
-            console.print("[dim]–[/] Captcha solving disabled")
-        async with BrowserPool(cfg) as pool:
-            for label, use in (("Direct IP", False), ("Proxy IP", True)):
-                if use and not cfg.proxy.enabled:
-                    console.print("[dim]–[/] Proxy disabled")
-                    continue
-                try:
-                    async with pool.context(use_proxy=use) as ctx:
-                        page = await ctx.new_page()
-                        await page.goto("https://api.ipify.org?format=json")
-                        console.print(f"[green]✓[/] {label}: {await page.inner_text('body')}")
-                except Exception as e:  # noqa: BLE001
-                    console.print(f"[red]✗[/] {label}: {str(e).splitlines()[0]}")
 
-    asyncio.run(go())
+@app.command()
+def export(campaign: str = typer.Option(..., "--campaign", "-C"), out: Path = Path(".")):
+    """Write results.csv, emails.csv and skipped.csv."""
+    from .reports import KINDS, export_csv
+    d = _db()
+    c = _campaign(d, campaign)
+    out.mkdir(parents=True, exist_ok=True)
+    for kind in KINDS:
+        (out / f"{kind}.csv").write_text(export_csv(d, c["id"], kind))
+        console.print(f"Wrote {out / f'{kind}.csv'}")
 
 
 if __name__ == "__main__":

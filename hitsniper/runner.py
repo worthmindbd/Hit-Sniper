@@ -1,135 +1,218 @@
-"""Orchestrates the two phases: prepare (discover + write) and send (fill + captcha + submit)."""
+"""The work itself: prepare (discover + write), send (fill + captcha + submit), and reply checking.
+
+Runner reports through a Reporter so the same code drives both the web UI (jobs) and the CLI.
+"""
 from __future__ import annotations
 
 import asyncio
 import random
 import re
+from typing import Protocol
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from playwright.async_api import Page
-from rich.console import Console
 
 from . import db as S
 from .browser import BrowserPool, pause
-from .captcha import CaptchaError, TwoCaptcha, detect, inject
-from .config import Config
+from .captcha import CaptchaError, TwoCaptcha, detect, inject, needs_human, wait_for_manual
 from .db import DB
-from .discovery import guess_paths, mentions_no_solicitation, open_site, rank_links, load, scan_page, summarize
+from .discovery import guess_paths, load, mentions_no_solicitation, open_site, rank_links, scan_page, summarize
 from .forms import build_plan, fill, find_form, submit_and_verify
-from .leads import domain_of, load_leads
+from .live import LiveHub
 from .llm import Gemini, LLMError
+from .paths import screenshots_dir
+from .replies import PLUS_TAG, fetch_messages, is_opt_out
+from .settings import CampaignSettings, Sender, Settings, effective
+from .reports import REASONS
+from .verify import verify_emails
 
 SPINTAX = re.compile(r"\[\[([^\[\]]+)\]\]")
 
 
-def render_template(text: str, lead: dict, cols: dict) -> str:
-    """{column} placeholders from the CSV (plus {company}, {first_name}), [[a|b|c]] spintax."""
+class Reporter(Protocol):
+    def log(self, level: str, message: str, lead: dict | None = None) -> None: ...
+    def progress(self, done: int, total: int, **counts: int) -> None: ...
+
+
+def render_template(text: str, lead: dict) -> str:
+    """{column} placeholders from the CSV (plus {company}, {first_name}, {domain}), [[a|b|c]] spintax."""
     data = {k.lower(): v for k, v in lead["data"].items()}
-    for key in ("company", "first_name", "country"):
-        col = cols.get(key)
-        data.setdefault(key, lead["data"].get(col, "") if col else "")
-    data.setdefault("domain", lead["domain"] or "")
-    if not data.get("company"):
-        data["company"] = lead["domain"] or "your company"
+    data["company"] = lead.get("company") or data.get("company") or lead["domain"] or "your company"
+    data["first_name"] = lead.get("first_name") or data.get("first_name", "")
+    data["domain"] = lead["domain"] or ""
     text = SPINTAX.sub(lambda m: random.choice(m.group(1).split("|")), text)
     return re.sub(r"\{([^{}]+)\}", lambda m: data.get(m.group(1).strip().lower(), m.group(0)), text)
 
 
-class Runner:
-    def __init__(self, cfg: Config, console: Console):
-        self.cfg = cfg
-        self.console = console
-        self.db = DB(cfg.path(cfg.database))
-        self.cols: dict = {}
-        self._gemini: Gemini | None = None
-        self.suppressed = self._load_suppression()
+def tracked_sender(sender: Sender, settings: Settings, lead_id: int) -> Sender:
+    if not settings.tracking.plus_addressing or "@" not in sender.email:
+        return sender
+    local, dom = sender.email.split("@", 1)
+    return sender.model_copy(update={"email": f"{local.split('+')[0]}+hs{lead_id}@{dom}"})
 
-    # ------------------------------------------------------------------ helpers
+
+def tag_links(message: str, settings: Settings, campaign_name: str, lead_id: int) -> str:
+    site = settings.sender.website.strip().rstrip("/")
+    if not settings.tracking.utm or not site or site not in message:
+        return message
+    u = urlparse(site if "://" in site else "https://" + site)
+    q = dict(parse_qsl(u.query))
+    q.update({"utm_source": "outreach", "utm_medium": "contact_form",
+              "utm_campaign": re.sub(r"[^a-z0-9]+", "-", campaign_name.lower()).strip("-"), "utm_content": f"lead{lead_id}"})
+    tagged = urlunparse(u._replace(path=u.path or "/", query=urlencode(q)))
+    return re.sub(re.escape(site) + r"/?(?![\w/?=&-])", tagged, message, count=1)
+
+
+class Runner:
+    def __init__(self, db: DB, settings: Settings, campaign: dict | None, reporter: Reporter,
+                 live: LiveHub | None = None, job_id: int | None = None):
+        self.db = db
+        self.live = live
+        self.job_id = job_id
+        self.settings = effective(settings)
+        self.campaign = campaign
+        self.cs: CampaignSettings = campaign["settings"] if campaign else CampaignSettings()
+        self.r = reporter
+        self.cancelled = False
+        self._gemini: Gemini | None = None
+        self.suppressed = db.suppressed_values()
+        self.counts: dict[str, int] = {}
+
+    def stop(self) -> None:
+        self.cancelled = True
+
     @property
     def gemini(self) -> Gemini:
         if self._gemini is None:
-            self._gemini = Gemini(self.cfg)
+            self._gemini = Gemini(self.settings.gemini)
         return self._gemini
 
-    def _load_suppression(self) -> set[str]:
-        path = self.cfg.path(self.cfg.compliance.suppression_file)
-        if not path.exists():
-            return set()
-        items = set()
-        for line in path.read_text().splitlines():
-            line = line.split("#")[0].strip().lower()
-            if line:
-                items.add(domain_of(line) if "/" in line else line.removeprefix("www."))
-        return items
-
+    # ------------------------------------------------------------------ helpers
     def _is_suppressed(self, domain: str, emails: list[dict] | None = None) -> bool:
         if domain in self.suppressed:
             return True
         return any(e["email"] in self.suppressed or e["email"].split("@")[1] in self.suppressed for e in emails or [])
 
-    def load_csv(self) -> int:
-        leads, self.cols = load_leads(self.cfg.path(self.cfg.leads_csv), self.cfg.columns)
-        return self.db.add_leads(self.cfg.campaign, leads)
+    def _bump(self, key: str) -> None:
+        self.counts[key] = self.counts.get(key, 0) + 1
 
-    def _country(self, lead: dict) -> str:
-        col = self.cols.get("country")
-        val = (lead["data"].get(col, "") if col else "").strip()
-        return val.lower() if len(val) == 2 else ""
+    def _shot(self, lead: dict, tag: str) -> str:
+        return str(screenshots_dir(lead["campaign_id"]) / f"{lead['id']}_{tag}.png")
 
-    def _log(self, lead: dict, symbol: str, msg: str) -> None:
-        self.console.print(f"{symbol} [bold]{lead['domain'] or lead['url']}[/] {msg}")
+    async def write(self, lead: dict, summary: str) -> tuple[str, str]:
+        m = self.cs.message
+        if m.mode == "template":
+            return render_template(m.template_subject, lead), render_template(m.template_body, lead)
+        return await self.gemini.write_message(self.settings.sender, m, lead["data"], summary)
 
-    def _shot_path(self, lead: dict, tag: str) -> str:
-        d = self.cfg.campaign_dir / "screenshots"
-        d.mkdir(exist_ok=True)
-        return str(d / f"{lead['row_num']:05d}_{lead['domain']}_{tag}.png")
+    def _stage(self, slot: int | None, text: str) -> None:
+        if self.live is not None:
+            self.live.stage(slot, text)
 
-    async def _write(self, lead: dict, summary: str) -> tuple[str, str]:
-        if self.cfg.message.mode == "template":
-            return (render_template(self.cfg.message.template_subject, lead, self.cols),
-                    render_template(self.cfg.message.template_body, lead, self.cols))
-        return await self.gemini.write_message(lead["data"], summary)
+    async def _watch(self, slot: int | None, page: Page) -> None:
+        if self.live is not None:
+            await self.live.attach(slot, page)
+
+    def _outcome(self, lead_id: int, dry_run: bool = False) -> tuple[str, str]:
+        lead = self.db.lead(lead_id)
+        if not lead:
+            return "Done", "info"
+        if dry_run and lead["status"] == S.READY:
+            return "Filled — not submitted (dry run)", "success"
+        label = {
+            S.READY: ("Contact form found", "success"), S.EMAIL_ONLY: ("Email collected, no form", "success"),
+            S.SENT: ("Sent — confirmed", "success"), S.SENT_UNCONFIRMED: ("Submitted, no confirmation", "warn"),
+            S.SKIPPED: ("Skipped", "skip"), S.FAILED: ("Failed", "error"), S.ERROR: ("Error", "error"),
+        }.get(lead["status"], (lead["status"], "info"))
+        detail = REASONS.get(lead["reason"], "")
+        return (f"{label[0]} — {detail}" if detail else label[0]), label[1]
+
+    async def _run_all(self, leads: list[dict], fn, pace: bool = False, dry_run: bool = False) -> None:
+        """Runs fn(lead, slot) with N browsers in parallel. Each browser has a numbered slot for the live view."""
+        total, done = len(leads), 0
+        b = self.settings.browser
+        n = max(1, min(b.concurrency, total))
+        slots: asyncio.Queue[int] = asyncio.Queue()
+        for i in range(n):
+            slots.put_nowait(i)
+        if self.live is not None:
+            self.live.reset(n, self.job_id, b.headless)
+        self.r.progress(0, total, **self.counts)
+
+        async def worker(i: int, lead: dict):
+            nonlocal done
+            slot = await slots.get()
+            try:
+                if self.cancelled:
+                    return
+                if self.live is not None:
+                    self.live.start(slot, lead)
+                try:
+                    await fn(lead, slot)
+                except Exception as e:  # noqa: BLE001 - one bad site must not stop the run
+                    await self._on_exception(lead, e)
+                if self.live is not None:
+                    self.live.finish(slot, *self._outcome(lead["id"], dry_run))
+                done += 1
+                self.r.progress(done, total, **self.counts)
+                if pace and i < total - n and not self.cancelled and b.delay_max_seconds > 0:
+                    wait = random.uniform(b.delay_min_seconds, max(b.delay_min_seconds, b.delay_max_seconds))
+                    self._stage(slot, f"Pausing {wait:.0f}s before the next submission")
+                    await asyncio.sleep(wait)
+                    self._stage(slot, "Waiting for the next site")
+            finally:
+                slots.put_nowait(slot)
+
+        await asyncio.gather(*(worker(i, l) for i, l in enumerate(leads)))
+
+    async def _on_exception(self, lead: dict, e: Exception) -> None:
+        msg = str(e).splitlines()[0][:200] if str(e) else type(e).__name__
+        status = S.ERROR if lead["status"] in (S.PENDING, S.ERROR) else S.FAILED
+        self.db.update_lead(lead["id"], status=status, reason="exception", detail=msg, attempts=lead["attempts"] + 1)
+        self._bump("errors")
+        self.r.log("error", f"Unexpected error: {msg}", lead)
 
     # ------------------------------------------------------------------ prepare
-    async def prepare(self, limit: int | None = None, retry: bool = False) -> None:
-        added = self.load_csv()
-        if added:
-            self.console.print(f"Loaded [bold]{added}[/] new lead(s) from {self.cfg.leads_csv}")
-        todo = self.db.leads(self.cfg.campaign, [S.PENDING] + ([S.ERROR] if retry else []))
+    async def prepare(self, limit: int | None = None, retry: bool = False, lead_ids: list[int] | None = None) -> None:
+        assert self.campaign
+        if self.cs.message.mode == "ai":
+            self.gemini  # fail fast if no key
+        statuses = [S.PENDING] + ([S.ERROR] if retry else [])
+        todo = self.db.leads(self.campaign["id"], statuses=None if lead_ids else statuses, ids=lead_ids)
         if limit:
             todo = todo[:limit]
         if not todo:
-            self.console.print("Nothing to prepare.")
+            self.r.log("info", "Nothing to prepare — all leads have been visited.")
             return
-        self.console.print(f"Visiting [bold]{len(todo)}[/] site(s) with concurrency {self.cfg.browser.concurrency}…\n")
-        sem = asyncio.Semaphore(self.cfg.browser.concurrency)
-        async with BrowserPool(self.cfg) as pool:
-            async def worker(lead):
-                async with sem:
-                    try:
-                        await self._prepare_one(pool, lead)
-                    except Exception as e:  # noqa: BLE001 - one bad site must not stop the run
-                        self.db.update(lead["id"], status=S.ERROR, reason="exception", detail=str(e)[:300])
-                        self._log(lead, "[red]✗[/]", f"error: {str(e).splitlines()[0][:120]}")
-            await asyncio.gather(*(worker(l) for l in todo))
+        self.r.log("info", f"Visiting {len(todo)} website(s), {self.settings.browser.concurrency} at a time")
+        async with BrowserPool(self.settings) as pool:
+            await self._run_all(todo, lambda lead, slot: self._prepare_one(pool, lead, slot))
+        self.r.log("info", "Prepare finished" if not self.cancelled else "Stopped")
 
-    async def _prepare_one(self, pool: BrowserPool, lead: dict) -> None:
-        cfg = self.cfg
+    async def _prepare_one(self, pool: BrowserPool, lead: dict, slot: int | None = None) -> None:
+        st = self.settings
+
+        def skip(reason: str, text: str, **extra):
+            self.db.update_lead(lead["id"], status=S.SKIPPED, reason=reason, **extra)
+            self._bump("skipped")
+            self.r.log("skip", text, lead)
+
         if self._is_suppressed(lead["domain"]):
-            self.db.update(lead["id"], status=S.SKIPPED, reason="suppressed")
-            return self._log(lead, "[dim]–[/]", "skipped: on suppression list")
-        if self.db.recently_contacted(lead["domain"], cfg.limits.domain_cooldown_days, lead["id"]):
-            self.db.update(lead["id"], status=S.SKIPPED, reason="recently_contacted")
-            return self._log(lead, "[dim]–[/]", f"skipped: contacted in last {cfg.limits.domain_cooldown_days} days")
+            return skip("suppressed", "Skipped — on suppression list")
+        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days, lead["id"]):
+            return skip("recently_contacted", f"Skipped — contacted in the last {st.limits.domain_cooldown_days} days")
 
-        async with pool.context(self._country(lead)) as ctx:
+        async with pool.context(lead["country"]) as ctx:
             page = await ctx.new_page()
+            await self._watch(slot, page)
+            self._stage(slot, "Opening the website")
             ok, problem = await open_site(page, lead["url"])
             if not ok:
                 reason = "blocked" if problem.startswith("blocked") else "unreachable"
-                self.db.update(lead["id"], status=S.SKIPPED, reason=reason, detail=problem)
-                return self._log(lead, "[yellow]–[/]", f"skipped: {problem}")
+                return skip(reason, f"Skipped — {problem}", detail=problem)
 
             emails: dict[str, dict] = {}
+            self._stage(slot, "Scanning the homepage for a form and emails")
             home = await scan_page(page)
             for e, t in home["emails"].items():
                 emails.setdefault(e, {"email": e, "type": t, "found_on": page.url})
@@ -141,15 +224,16 @@ class Runner:
             contact_text = home["text"]
             visited = {page.url.rstrip("/")}
             candidates = contact_links[:3] + ([] if contact_links else guess_paths(lead["url"]))
-            budget = cfg.browser.max_pages_per_site - 1
+            budget = st.browser.max_pages_per_site - 1
 
             for url in candidates:
-                if form or budget <= 0:
+                if form or budget <= 0 or self.cancelled:
                     break
                 if url.rstrip("/") in visited:
                     continue
                 visited.add(url.rstrip("/"))
                 budget -= 1
+                self._stage(slot, f"Checking {url.split('://', 1)[-1]}")
                 ok, _ = await load(page, url)
                 if not ok:
                     continue
@@ -161,167 +245,246 @@ class Runner:
                 if form:
                     contact_url = page.url
 
-            if cfg.message.mode == "ai" and about_url and budget > 0 and about_url.rstrip("/") not in visited:
+            if self.cs.message.mode == "ai" and about_url and budget > 0 and about_url.rstrip("/") not in visited:
+                self._stage(slot, "Reading the About page for personalization")
                 if (await load(page, about_url))[0]:
                     summary += "\n\nABOUT PAGE:\n" + summarize(await scan_page(page), 1500)
 
-        email_list = list(emails.values())
+        self._stage(slot, "Checking email addresses")
+        email_list = await verify_emails(list(emails.values())) if emails else []
         if self._is_suppressed(lead["domain"], email_list):
-            self.db.update(lead["id"], status=S.SKIPPED, reason="suppressed", emails=email_list)
-            return self._log(lead, "[dim]–[/]", "skipped: on suppression list")
-        if cfg.compliance.skip_no_solicitation and (hit := mentions_no_solicitation(contact_text)):
-            self.db.update(lead["id"], status=S.SKIPPED, reason="no_solicitation", detail=f"page says '{hit}'",
-                           emails=email_list, contact_url=contact_url)
-            return self._log(lead, "[yellow]–[/]", f"skipped: site says '{hit}'")
+            return skip("suppressed", "Skipped — on suppression list", emails=email_list)
+        if st.compliance.skip_no_solicitation and (hit := mentions_no_solicitation(contact_text)):
+            return skip("no_solicitation", f"Skipped — site says “{hit}”", detail=f"Page says “{hit}”",
+                        emails=email_list, contact_url=contact_url)
         if not form and not email_list:
-            self.db.update(lead["id"], status=S.SKIPPED, reason="no_form_no_email",
-                           detail=f"checked {len(visited)} page(s)")
-            return self._log(lead, "[yellow]–[/]", "skipped: no contact form or email found")
+            return skip("no_form_no_email", f"Skipped — no contact form or email found ({len(visited)} page(s) checked)",
+                        detail=f"Checked {len(visited)} page(s)")
 
         subject = message = ""
-        if form or cfg.message.generate_for_email_leads:
+        if form or self.cs.message.generate_for_email_leads:
+            self._stage(slot, "Writing the message with Gemini" if self.cs.message.mode == "ai" else "Filling in the template")
             try:
-                subject, message = await self._write(lead, summary)
+                subject, message = await self.write(lead, summary)
             except LLMError as e:
-                self.db.update(lead["id"], status=S.ERROR, reason="llm_error", detail=str(e)[:300],
-                               emails=email_list, contact_url=contact_url, has_form=int(bool(form)))
-                return self._log(lead, "[red]✗[/]", f"message generation failed: {e}")
+                self.db.update_lead(lead["id"], status=S.ERROR, reason="llm_error", detail=str(e)[:300],
+                                    emails=email_list, contact_url=contact_url, has_form=bool(form))
+                self._bump("errors")
+                return self.r.log("error", f"Message generation failed: {e}", lead)
 
         status = S.READY if form else S.EMAIL_ONLY
-        self.db.update(lead["id"], status=status, reason="", detail="", contact_url=contact_url,
-                       has_form=int(bool(form)), emails=email_list, site_summary=summary[:4000],
-                       subject=subject, message=message)
-        bits = [f"form on {contact_url}" if form else "no form"]
+        self.db.update_lead(lead["id"], status=status, reason="", detail="", contact_url=contact_url, has_form=bool(form),
+                            emails=email_list, site_summary=summary[:4000], subject=subject, message=message,
+                            approved=not self.cs.message.require_approval)
+        self._bump("forms" if form else "email_only")
+        bits = [f"Contact form found on {contact_url}" if form else "No form"]
         if email_list:
-            bits.append(f"{len(email_list)} email(s): {', '.join(e['email'] for e in email_list[:3])}")
-        self._log(lead, "[green]✓[/]", " · ".join(bits))
+            valid = [e["email"] for e in email_list if e.get("valid") is not False]
+            bits.append(f"{len(email_list)} email(s)" + (f": {', '.join(valid[:3])}" if valid else " (none deliverable)"))
+        self.r.log("success", " · ".join(bits), lead)
 
     # ------------------------------------------------------------------ send
-    def apply_review(self, path) -> tuple[int, int]:
-        """Reads review.csv edits: approve=no skips the lead; edited subject/message are used."""
-        import csv
-        approved = rejected = 0
-        by_id = {l["id"]: l for l in self.db.leads(self.cfg.campaign, [S.READY])}
-        with open(path, newline="", encoding="utf-8-sig") as fh:
-            for row in csv.DictReader(fh):
-                lead = by_id.get(int(row.get("lead_id") or 0))
-                if not lead:
-                    continue
-                if (row.get("approve") or "").strip().lower() in ("no", "n", "0", "false", "skip"):
-                    self.db.update(lead["id"], status=S.SKIPPED, reason="not_approved")
-                    rejected += 1
-                else:
-                    self.db.update(lead["id"], subject=row.get("subject", lead["subject"]),
-                                   message=row.get("message", lead["message"]))
-                    approved += 1
-        return approved, rejected
-
-    async def send(self, dry_run: bool = False, retry_failed: bool = False, limit: int | None = None) -> None:
-        self.load_csv()
-        todo = self.db.leads(self.cfg.campaign, [S.READY] + ([S.FAILED] if retry_failed else []))
-        caps = [x for x in [limit, self.cfg.limits.max_submissions_per_run] if x]
+    async def send(self, dry_run: bool = False, retry_failed: bool = False, limit: int | None = None,
+                   lead_ids: list[int] | None = None) -> None:
+        assert self.campaign
+        st = self.settings
+        statuses = [S.READY] + ([S.FAILED] if retry_failed else [])
+        if lead_ids:
+            todo = [l for l in self.db.leads(self.campaign["id"], ids=lead_ids) if l["status"] in (S.READY, S.FAILED)]
+        else:
+            approved = True if self.cs.message.require_approval else None
+            todo = self.db.leads(self.campaign["id"], statuses=statuses, approved=approved)
+        caps = [x for x in [limit, st.limits.max_submissions_per_run] if x]
+        if not dry_run:
+            remaining = st.limits.daily_cap - self.db.sent_today()
+            if remaining <= 0:
+                self.r.log("warn", f"Daily cap of {st.limits.daily_cap} submissions reached — try again tomorrow or raise it in Settings.")
+                return
+            caps.append(remaining)
         if caps:
             todo = todo[:min(caps)]
         if not todo:
-            self.console.print("Nothing ready to send. Run `prepare` first.")
+            hint = " Approve messages in the Review tab first." if self.cs.message.require_approval else ""
+            self.r.log("info", "Nothing ready to send." + hint)
             return
-        solver = None
-        if self.cfg.captcha.enabled and self.cfg.captcha.api_key:
-            solver = TwoCaptcha(self.cfg.captcha.api_key, self.cfg.captcha.timeout_seconds)
-        verb = "Dry-run filling" if dry_run else "Submitting"
-        self.console.print(f"{verb} [bold]{len(todo)}[/] form(s)…\n")
-        sem = asyncio.Semaphore(self.cfg.browser.concurrency)
-        lo, hi = (self.cfg.browser.delay_between_leads + [0, 0])[:2]
+
+        solver = TwoCaptcha(st.captcha.api_key, st.captcha.timeout_seconds) \
+            if st.captcha.mode == "2captcha" and st.captcha.api_key else None
+        if st.captcha.mode == "manual" and st.browser.headless:
+            self.r.log("warn", "Manual captcha mode needs a visible browser — turn off headless in Settings → Browser.")
+        verb = "Dry run: filling" if dry_run else "Submitting"
+        self.r.log("info", f"{verb} {len(todo)} form(s), {st.browser.concurrency} at a time")
         try:
-            async with BrowserPool(self.cfg) as pool:
-                async def worker(i, lead):
-                    async with sem:
-                        try:
-                            await self._send_one(pool, solver, lead, dry_run)
-                        except Exception as e:  # noqa: BLE001
-                            self.db.update(lead["id"], status=S.FAILED, reason="exception", detail=str(e)[:300],
-                                           attempts=lead["attempts"] + 1)
-                            self._log(lead, "[red]✗[/]", f"error: {str(e).splitlines()[0][:120]}")
-                        if i < len(todo) - 1 and not dry_run:
-                            await asyncio.sleep(random.uniform(lo, hi))
-                await asyncio.gather(*(worker(i, l) for i, l in enumerate(todo)))
+            async with BrowserPool(st) as pool:
+                await self._run_all(todo, lambda lead, slot: self._send_one(pool, solver, lead, dry_run, slot),
+                                    pace=not dry_run, dry_run=dry_run)
         finally:
             if solver:
                 await solver.close()
+        self.r.log("info", "Send finished" if not self.cancelled else "Stopped — leads not yet started are still ready")
 
-    async def _send_one(self, pool: BrowserPool, solver: TwoCaptcha | None, lead: dict, dry_run: bool) -> None:
-        cfg = self.cfg
-        if self.db.recently_contacted(lead["domain"], cfg.limits.domain_cooldown_days, lead["id"]):
-            self.db.update(lead["id"], status=S.SKIPPED, reason="recently_contacted")
-            return self._log(lead, "[dim]–[/]", "skipped: recently contacted")
+    async def _send_one(self, pool: BrowserPool, solver: TwoCaptcha | None, lead: dict, dry_run: bool,
+                        slot: int | None = None) -> None:
+        st = self.settings
+        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days, lead["id"]):
+            self.db.update_lead(lead["id"], status=S.SKIPPED, reason="recently_contacted")
+            self._bump("skipped")
+            return self.r.log("skip", "Skipped — contacted recently in another campaign", lead)
+        if self._is_suppressed(lead["domain"], lead["emails"]):
+            self.db.update_lead(lead["id"], status=S.SKIPPED, reason="suppressed")
+            self._bump("skipped")
+            return self.r.log("skip", "Skipped — on suppression list", lead)
 
         def fail(reason: str, detail: str = "", **extra):
-            self.db.update(lead["id"], status=S.FAILED, reason=reason, detail=detail[:300],
-                           attempts=lead["attempts"] + 1, **extra)
-            self._log(lead, "[red]✗[/]", f"{reason}: {detail}")
+            self.db.update_lead(lead["id"], status=S.FAILED, reason=reason, detail=detail[:300],
+                                attempts=lead["attempts"] + 1, **extra)
+            self._bump("failed")
+            self.r.log("error", f"Failed ({reason.replace('_', ' ')}): {detail}", lead)
 
-        async with pool.context(self._country(lead)) as ctx:
+        sender = tracked_sender(st.sender, st, lead["id"])
+        message = tag_links(lead["message"], st, self.campaign["name"], lead["id"])
+
+        async with pool.context(lead["country"]) as ctx:
             page: Page = await ctx.new_page()
+            await self._watch(slot, page)
+            self._stage(slot, "Opening the contact page")
             ok, problem = await load(page, lead["contact_url"])
             if not ok:
                 return fail("unreachable", problem)
             form = await find_form(page)
             if not form:
-                return fail("form_not_found", lead["contact_url"])
+                return fail("form_not_found", f"No contact form on {lead['contact_url']} any more")
 
-            plan = build_plan(form, cfg.sender, lead["subject"], lead["message"])
+            plan = build_plan(form, sender, lead["subject"], message)
             if not plan.has_message_field:
-                return fail("no_message_field", "form has no field for the message")
+                return fail("no_message_field", "The form has no field for a message")
             if plan.unknown_required:
+                labels = ", ".join(f["label"] or f["name"] for f in plan.unknown_required)
                 try:
-                    extra = await self.gemini.fill_fields(plan.unknown_required, lead["subject"], lead["message"])
-                    plan.values.update({k: v for k, v in extra.items() if k in {f["key"] for f in plan.unknown_required}})
+                    extra = await self.gemini.fill_fields(sender, plan.unknown_required, lead["subject"], message)
+                    keys = {f["key"] for f in plan.unknown_required}
+                    plan.values.update({k: v for k, v in extra.items() if k in keys})
+                    self.r.log("info", f"Gemini filled extra required field(s): {labels}", lead)
                 except LLMError as e:
-                    return fail("unknown_required_fields", str(e))
+                    return fail("unknown_required_fields", f"Couldn't fill: {labels} ({e})")
+            self._stage(slot, "Filling in the form")
             problems = await fill(form, plan)
             if problems:
-                self.console.print(f"  [dim]{lead['domain']}: {'; '.join(problems)}[/]")
+                self.r.log("warn", "; ".join(problems), lead)
 
             captcha = await detect([form.frame, page.main_frame])
             cost = 0.0
-            if captcha:
-                if dry_run:
-                    pass
-                elif not solver:
-                    return fail("captcha_required", f"{captcha.type} (enable captcha + 2captcha key)", captcha=captcha.type)
-                elif self.db.captcha_spend(cfg.campaign) >= cfg.captcha.max_spend_usd:
-                    return fail("captcha_budget", f"spent ${cfg.captcha.max_spend_usd}", captcha=captcha.type)
-                else:
-                    self._log(lead, "[cyan]…[/]", f"solving {captcha.type}")
+            if captcha and not dry_run:
+                human = needs_human(captcha)
+                if solver:
+                    if self.db.captcha_spend() >= st.captcha.max_spend_usd:
+                        return fail("captcha_budget", f"Captcha budget of ${st.captcha.max_spend_usd} used up", captcha=captcha.type)
+                    self.r.log("info", f"Solving {captcha.type} with 2captcha…", lead)
+                    self._stage(slot, f"Solving {captcha.type} with 2captcha")
                     try:
                         token, cost = await solver.solve(captcha, page.url, pool.user_agent)
-                    except (CaptchaError, Exception) as e:  # noqa: BLE001
+                    except Exception as e:  # noqa: BLE001
                         return fail("captcha_failed", f"{captcha.type}: {e}", captcha=captcha.type)
                     await inject(form.frame if captcha.type != "recaptcha_v3" else page.main_frame, captcha, token)
                     if form.frame != page.main_frame:
                         await inject(page.main_frame, captcha, token)
                     await pause(0.5, 1.5)
+                elif human and st.captcha.mode == "manual" and not st.browser.headless:
+                    await page.bring_to_front()
+                    self._stage(slot, "Waiting for you to solve the captcha in the browser window")
+                    self.r.log("action", f"Solve the {captcha.type} captcha in the browser window "
+                                         f"(waiting {st.captcha.manual_wait_seconds}s)", lead)
+                    if not await wait_for_manual([form.frame, page.main_frame], st.captcha.manual_wait_seconds):
+                        return fail("captcha_timeout", "Captcha wasn't solved in time", captcha=captcha.type)
+                elif human:
+                    return fail("captcha_required", f"{captcha.type} needs solving — use 2captcha, or manual mode with a visible browser",
+                                captcha=captcha.type)
+                else:
+                    self.r.log("info", f"Invisible {captcha.type} detected — letting the site's own check run", lead)
 
-            shot = self._shot_path(lead, "filled") if cfg.browser.screenshots else ""
-            if shot:
-                await page.screenshot(path=shot, full_page=True)
+            filled = self._shot(lead, "filled") if st.browser.screenshots else ""
+            if filled:
+                await page.screenshot(path=filled, full_page=True)
             if dry_run:
-                note = f" (captcha: {captcha.type})" if captcha else ""
-                self.db.update(lead["id"], screenshot=shot)
-                return self._log(lead, "[blue]◌[/]", f"filled, not submitted{note} → {shot}")
+                note = f" · captcha: {captcha.type}" if captcha else ""
+                self.db.update_lead(lead["id"], screenshot_filled=filled)
+                self._bump("filled")
+                return self.r.log("success", f"Filled (not submitted){note}", lead)
 
+            self._stage(slot, "Submitting and checking for a confirmation")
             status, detail = await submit_and_verify(page, form)
-            if cfg.browser.screenshots:
-                shot = self._shot_path(lead, "after")
+            after = ""
+            if st.browser.screenshots:
+                after = self._shot(lead, "after")
                 try:
-                    await page.screenshot(path=shot, full_page=True)
+                    await page.screenshot(path=after, full_page=True)
                 except Exception:  # noqa: BLE001
-                    pass
+                    after = ""
 
         sent_at = S.now() if status != "failed" else None
         new_status = {"sent": S.SENT, "sent_unconfirmed": S.SENT_UNCONFIRMED}.get(status, S.FAILED)
-        self.db.update(lead["id"], status=new_status, reason="" if sent_at else "submit_failed", detail=detail[:300],
-                       captcha=captcha.type if captcha else "", captcha_cost=lead["captcha_cost"] + cost,
-                       screenshot=shot, attempts=lead["attempts"] + 1, sent_at=sent_at)
-        symbol = {"sent": "[green]✓[/]", "sent_unconfirmed": "[yellow]?[/]"}.get(status, "[red]✗[/]")
-        self._log(lead, symbol, f"{status}: {detail}")
+        self.db.update_lead(lead["id"], status=new_status, reason="" if sent_at else "submit_failed", detail=detail[:300],
+                            captcha=captcha.type if captcha else "", captcha_cost=lead["captcha_cost"] + cost,
+                            screenshot_filled=filled, screenshot_after=after, attempts=lead["attempts"] + 1, sent_at=sent_at)
+        self._bump({"sent": "sent", "sent_unconfirmed": "unconfirmed"}.get(status, "failed"))
+        level = {"sent": "success", "sent_unconfirmed": "warn"}.get(status, "error")
+        label = {"sent": "Sent", "sent_unconfirmed": "Submitted (no confirmation seen)"}.get(status, "Failed")
+        self.r.log(level, f"{label} — {detail}", lead)
+
+    # ------------------------------------------------------------------ replies
+    async def check_replies(self, since_days: int = 30) -> None:
+        imap = self.settings.imap
+        if not (imap.enabled and imap.host and imap.username and imap.password):
+            self.r.log("warn", "Inbox isn't connected — add IMAP details in Settings → Tracking.")
+            return
+        self.r.log("info", f"Reading the last {since_days} days of {imap.folder} on {imap.host}…")
+        messages = await asyncio.to_thread(fetch_messages, imap, since_days)
+        self.r.log("info", f"Fetched {len(messages)} message(s), matching against leads")
+
+        leads = [l for l in self.db.leads(light=True) if l["replied_at"] is None
+                 and l["status"] in (S.SENT, S.SENT_UNCONFIRMED, S.EMAIL_ONLY, S.READY, S.FAILED)]
+        by_id = {l["id"]: l for l in leads}
+        by_domain: dict[str, list[dict]] = {}
+        by_email: dict[str, dict] = {}
+        for l in leads:
+            if l["domain"]:
+                by_domain.setdefault(l["domain"], []).append(l)
+            for e in l["emails"]:
+                by_email[e["email"]] = l
+        own = self.settings.sender.email.lower().split("@")[-1]
+
+        found = opted = 0
+        for i, m in enumerate(sorted(messages, key=lambda m: m["date"])):
+            if not m["from"] or m["from"].endswith("@" + own):
+                continue
+            lead = None
+            for addr in m["to"]:
+                if (tag := PLUS_TAG.search(addr)) and int(tag.group(1)) in by_id:
+                    lead = by_id[int(tag.group(1))]
+                    break
+            if lead is None:
+                lead = by_email.get(m["from"])
+            if lead is None:
+                dom = m["from"].split("@")[-1].removeprefix("www.")
+                candidates = by_domain.get(dom) or next(
+                    (v for d, v in by_domain.items() if dom.endswith("." + d)), None)
+                if candidates:
+                    lead = next((c for c in candidates if c["sent_at"]), candidates[0])
+            if lead is None or lead["id"] not in by_id:
+                continue
+            opt_out = is_opt_out(m["text"])
+            self.db.update_lead(lead["id"], replied_at=m["date"], reply_from=m["from"], reply_subject=m["subject"][:300],
+                                reply_snippet=m["text"][:1500], opted_out=opt_out)
+            by_id.pop(lead["id"], None)
+            found += 1
+            note = ""
+            if opt_out:
+                opted += 1
+                if self.settings.compliance.auto_suppress_opt_outs and lead["domain"]:
+                    self.db.suppress([lead["domain"]], source="opt-out", note=f"Reply from {m['from']}")
+                    note = " — opted out, added to suppression list"
+            self.r.log("success", f"Reply from {m['from']}: “{m['text'][:90]}”{note}", lead)
+            self.r.progress(i + 1, len(messages), replies=found, opt_outs=opted)
+        self.counts.update(replies=found, opt_outs=opted)
+        self.r.progress(len(messages), len(messages), **self.counts)
+        self.r.log("info", f"Found {found} new repl{'y' if found == 1 else 'ies'}" + (f", {opted} opt-out(s)" if opted else ""))

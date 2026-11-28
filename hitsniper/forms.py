@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from playwright.async_api import Frame, Page
 
 from .browser import human_type, pause
-from .config import Sender
+from .settings import Sender
 
 SCAN_JS = r"""
 () => {

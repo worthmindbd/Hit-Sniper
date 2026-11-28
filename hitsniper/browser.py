@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 
 from playwright.async_api import Browser, BrowserContext, Locator, Playwright, async_playwright
 
-from .config import Config
+from .settings import Settings
 
 VIEWPORTS = [(1366, 768), (1440, 900), (1536, 864), (1920, 1080), (1280, 800)]
 
@@ -18,7 +18,7 @@ Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
 
 
 class BrowserPool:
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Settings):
         self.cfg = cfg
         self._pw: Playwright | None = None
         self._browser: Browser | None = None

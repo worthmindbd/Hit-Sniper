@@ -10,7 +10,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from .config import Config
+from .settings import GeminiCfg, MessageCfg, Sender
 
 
 class Email(BaseModel):
@@ -31,12 +31,16 @@ class LLMError(Exception):
     pass
 
 
+def signature(sender: Sender, msg: MessageCfg) -> str:
+    return msg.signature.strip() or "\n".join(x for x in [sender.full_name, sender.job_title, sender.company, sender.website] if x)
+
+
 class Gemini:
-    def __init__(self, cfg: Config):
-        if not cfg.gemini.api_key:
-            raise LLMError("gemini.api_key is empty (set GEMINI_API_KEY in .env)")
+    def __init__(self, cfg: GeminiCfg):
+        if not cfg.api_key:
+            raise LLMError("Gemini API key is not set (Settings → AI)")
         self.cfg = cfg
-        self.client = genai.Client(api_key=cfg.gemini.api_key)
+        self.client = genai.Client(api_key=cfg.api_key)
         self._sem = asyncio.Semaphore(4)
 
     async def _generate(self, prompt: str, schema: type[BaseModel], temperature: float):
@@ -45,7 +49,7 @@ class Gemini:
             try:
                 async with self._sem:
                     resp = await self.client.aio.models.generate_content(
-                        model=self.cfg.gemini.model,
+                        model=self.cfg.model,
                         contents=prompt,
                         config=types.GenerateContentConfig(
                             temperature=temperature,
@@ -59,7 +63,8 @@ class Gemini:
             except errors.APIError as e:
                 retriable = e.code == 429 or (e.code or 0) >= 500
                 if not retriable or attempt == 5:
-                    raise LLMError(f"Gemini {e.code}: {str(e)[:200]}") from e
+                    msg = getattr(e, "message", None) or str(e)
+                    raise LLMError(f"Gemini error {e.code}: {msg[:200]}") from e
                 await asyncio.sleep(delay + random.uniform(0, 2))
                 delay = min(delay * 2, 60)
             except (ValueError, json.JSONDecodeError) as e:
@@ -67,48 +72,45 @@ class Gemini:
                     raise LLMError(f"Gemini returned unparseable output: {e}") from e
         raise LLMError("unreachable")
 
-    async def write_message(self, lead_data: dict, site_summary: str) -> tuple[str, str]:
-        m, s = self.cfg.message, self.cfg.sender
-        sign = m.signature or "\n".join(x for x in [s.full_name, s.job_title, s.company, s.website] if x)
+    async def write_message(self, sender: Sender, msg: MessageCfg, lead_data: dict, site_summary: str) -> tuple[str, str]:
         lead_info = "\n".join(f"{k}: {v}" for k, v in lead_data.items() if v)
+        extra = f"\nEXTRA INSTRUCTIONS:\n{msg.instructions.strip()}" if msg.instructions.strip() else ""
         prompt = f"""You write short, genuine first-touch outreach messages that are submitted through a company's website contact form.
 
 ABOUT THE SENDER (persona):
-{m.persona.strip()}
+{msg.persona.strip() or f"{sender.full_name} from {sender.company}"}
 
 WHAT THE SENDER OFFERS:
-{m.offer.strip()}
+{msg.offer.strip() or "(infer a sensible, relevant offer from the persona)"}
 
 LEAD DATA FROM OUR LIST:
-{lead_info}
+{lead_info or "(none)"}
 
 WHAT THEIR WEBSITE SAYS:
-{site_summary}
+{site_summary or "(not available)"}
 
 RULES:
 - Open with one specific, accurate observation about their business taken from the website text. Never invent facts.
 - Connect it to one clear benefit of the offer. One soft call to action (e.g. a question). No hard selling.
-- Maximum {m.max_words} words in the message body. Plain text, short paragraphs, no markdown, no emojis, no links unless the persona says so.
+- Maximum {msg.max_words} words in the message body. Plain text, short paragraphs, no markdown, no emojis, no links unless the persona says so.
 - Address the recipient by first name only if a first name is in the lead data; otherwise use a neutral greeting.
 - Write in the language the website is written in.
 - No placeholders like [Name]. Do not put the subject line inside the message.
 - End with exactly this sign-off:
-{sign}
-{('EXTRA INSTRUCTIONS:' + chr(10) + m.instructions.strip()) if m.instructions.strip() else ''}
+{signature(sender, msg)}{extra}
 
 Return JSON with "subject" (under 8 words, no clickbait) and "message"."""
-        out: Email = await self._generate(prompt, Email, self.cfg.gemini.temperature)
+        out: Email = await self._generate(prompt, Email, self.cfg.temperature)
         message = out.message.strip()
         if re.search(r"\[[A-Z][a-z ]+\]", message):
             raise LLMError("generated message contains a placeholder")
         return out.subject.strip(), message
 
-    async def fill_fields(self, fields: list[dict], subject: str, message: str) -> dict[str, str]:
-        s = self.cfg.sender
-        sender = {k: v for k, v in vars(s).items() if v}
+    async def fill_fields(self, sender: Sender, fields: list[dict], subject: str, message: str) -> dict[str, str]:
+        info = {k: v for k, v in sender.model_dump().items() if v}
         compact = [{k: f[k] for k in ("key", "type", "name", "label", "placeholder", "maxlength") if f.get(k)} for f in fields]
         prompt = f"""You are filling a website contact form on behalf of this sender:
-{json.dumps(sender, indent=1)}
+{json.dumps(info, indent=1)}
 The message subject is: {subject}
 The message starts: {message[:200]}
 
@@ -118,3 +120,7 @@ These required form fields could not be matched automatically:
 Give a truthful, sensible value for each field using only the sender's details (for questions like "How did you hear about us?" answer "Online search"; for budget/timeline questions answer "To be discussed"). Respect maxlength. Return JSON {{"fields": [{{"key": ..., "value": ...}}]}}."""
         out: FieldValues = await self._generate(prompt, FieldValues, 0.2)
         return {fv.key: fv.value for fv in out.fields}
+
+    async def ping(self) -> str:
+        out: Email = await self._generate('Return JSON {"subject": "ok", "message": "ok"}', Email, 0)
+        return out.subject

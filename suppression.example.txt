@@ -1,3 +1,0 @@
-# Domains or email addresses that must never be contacted. One per line.
-# competitor.com
-# someone@company.com

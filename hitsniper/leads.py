@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .config import Columns
+from .settings import Columns
 
 ALIASES = {
     "website": ["website", "url", "domain", "site", "web", "homepage", "company website",
@@ -69,16 +69,35 @@ def resolve_columns(headers: list[str], columns: Columns) -> dict[str, str | Non
     return resolved
 
 
+def _reader(fh):
+    sample = fh.read(8192)
+    fh.seek(0)
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    reader = csv.DictReader(fh, dialect=dialect)
+    return reader, [h for h in (reader.fieldnames or []) if h]
+
+
+def preview(path: Path, rows: int = 5) -> dict:
+    """Headers, auto-detected column mapping and a few sample rows (for the upload screen)."""
+    with path.open(newline="", encoding="utf-8-sig", errors="replace") as fh:
+        reader, headers = _reader(fh)
+        sample, count = [], 0
+        for row in reader:
+            count += 1
+            if len(sample) < rows:
+                sample.append({k: (v or "") for k, v in row.items() if k})
+    detected = {k: _detect(headers, k, "") for k in ALIASES}
+    if detected["company"] == detected["website"]:
+        detected["company"] = None
+    return {"headers": headers, "detected": detected, "sample": sample, "row_count": count}
+
+
 def load_leads(path: Path, columns: Columns) -> tuple[list[Lead], dict[str, str | None]]:
-    with path.open(newline="", encoding="utf-8-sig") as fh:
-        sample = fh.read(4096)
-        fh.seek(0)
-        try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
-        except csv.Error:
-            dialect = csv.excel
-        reader = csv.DictReader(fh, dialect=dialect)
-        headers = [h for h in (reader.fieldnames or []) if h]
+    with path.open(newline="", encoding="utf-8-sig", errors="replace") as fh:
+        reader, headers = _reader(fh)
         cols = resolve_columns(headers, columns)
         leads = []
         for i, row in enumerate(reader, start=2):  # row 1 is the header
