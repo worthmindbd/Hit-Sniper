@@ -32,7 +32,8 @@ async def domain_accepts_mail(domain: str) -> bool | None:
             result = None
     except dns.exception.DNSException:
         result = None
-    _cache[domain] = result
+    if result is not None:  # a timeout or resolver hiccup is worth asking again next time
+        _cache[domain] = result
     return result
 
 

@@ -287,10 +287,21 @@ async def fill(form: FormInfo, plan: FillPlan) -> list[str]:
     return problems
 
 
+async def _visible_text(page: Page, frame: Frame) -> str:
+    """The page's text plus, for a form inside an iframe, the iframe's (where its confirmation appears)."""
+    text = await page.evaluate("() => document.body ? document.body.innerText : ''")
+    if frame is not page.main_frame and not frame.is_detached():
+        try:
+            text += "\n" + await frame.evaluate("() => document.body ? document.body.innerText : ''")
+        except Exception:  # noqa: BLE001 - the iframe navigated or went away
+            pass
+    return text
+
+
 async def submit_and_verify(page: Page, form: FormInfo, wait_s: float = 15) -> tuple[str, str]:
     """Clicks submit and decides: ('sent'|'sent_unconfirmed'|'failed', detail)."""
     frame = form.frame
-    before_text = await page.evaluate("() => document.body.innerText")
+    before_text = await _visible_text(page, frame)
     before_url = page.url
     before_success = len(SUCCESS_RE.findall(before_text))
     before_errors = len(ERROR_RE.findall(before_text))
@@ -319,7 +330,7 @@ async def submit_and_verify(page: Page, form: FormInfo, wait_s: float = 15) -> t
         while time.monotonic() - t0 < wait_s:
             await asyncio.sleep(0.7)
             try:
-                text = await page.evaluate("() => document.body.innerText")
+                text = await _visible_text(page, frame)
             except Exception:  # noqa: BLE001 - mid-navigation
                 continue
             if len(SUCCESS_RE.findall(text)) > before_success:

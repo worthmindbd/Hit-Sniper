@@ -1,6 +1,6 @@
 [project]
 name = "hitsniper"
-version = "0.1.0"
+version = "0.2.0"
 description = "Contact-form outreach automation: finds contact forms on lead websites, writes personalized messages with Gemini, submits them, and collects emails."
 requires-python = ">=3.11"
 dependencies = [

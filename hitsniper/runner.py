@@ -21,12 +21,27 @@ from .forms import build_plan, fill, find_form, submit_and_verify
 from .live import LiveHub
 from .llm import Gemini, LLMError
 from .paths import screenshots_dir
-from .replies import PLUS_TAG, fetch_messages, is_opt_out
+from .replies import PLUS_TAG, fetch_messages, is_opt_out, own_address
 from .settings import CampaignSettings, Sender, Settings, effective
 from .reports import REASONS
 from .verify import verify_emails
 
 SPINTAX = re.compile(r"\[\[([^\[\]]+)\]\]")
+PLACEHOLDER = re.compile(r"\{([^{}|]+)(?:\|([^{}]*))?\}")
+CAPTCHA_COST_ESTIMATE = 0.003  # USD per solve, reserved while a solve is in flight so parallel browsers can't overspend
+
+
+class TemplateError(LLMError):
+    reason = "template_error"
+
+
+def echoes_our_message(text: str, sent: str) -> bool:
+    """True when a "reply" quotes our own submitted message back (form auto-confirmations do)."""
+    def norm(t: str) -> str:
+        return re.sub(r"\s+", " ", t).strip().lower()
+    body, ours = norm(text), norm(sent)
+    return len(ours) >= 40 and any(norm(line) and len(norm(line)) >= 30 and norm(line) in body
+                                   for line in sent.splitlines()[:6])
 
 
 class Reporter(Protocol):
@@ -34,14 +49,40 @@ class Reporter(Protocol):
     def progress(self, done: int, total: int, **counts: int) -> None: ...
 
 
-def render_template(text: str, lead: dict) -> str:
-    """{column} placeholders from the CSV (plus {company}, {first_name}, {domain}), [[a|b|c]] spintax."""
-    data = {k.lower(): v for k, v in lead["data"].items()}
+def _template_data(lead: dict) -> dict[str, str]:
+    data = {k.lower().strip(): v for k, v in lead["data"].items()}
     data["company"] = lead.get("company") or data.get("company") or lead["domain"] or "your company"
     data["first_name"] = lead.get("first_name") or data.get("first_name", "")
     data["domain"] = lead["domain"] or ""
+    return data
+
+
+def render_template(text: str, lead: dict) -> str:
+    """{column} placeholders from the CSV (plus {company}, {first_name}, {domain}), {column|fallback} for empty
+    values, [[a|b|c]] spintax. Unknown placeholders are left as they are (see template_problems)."""
+    data = _template_data(lead)
     text = SPINTAX.sub(lambda m: random.choice(m.group(1).split("|")), text)
-    return re.sub(r"\{([^{}]+)\}", lambda m: data.get(m.group(1).strip().lower(), m.group(0)), text)
+
+    def sub(m: re.Match) -> str:
+        key, fallback = m.group(1).strip().lower(), m.group(2)
+        if key not in data:
+            return m.group(0)
+        return data[key] or (fallback if fallback is not None else "")
+    return PLACEHOLDER.sub(sub, text)
+
+
+def template_problems(text: str, lead: dict) -> list[str]:
+    """Placeholders that would go out broken for this lead: unknown columns, or empty values with no fallback."""
+    data = _template_data(lead)
+    out = []
+    for m in PLACEHOLDER.finditer(SPINTAX.sub(lambda m: m.group(1), text)):
+        key = m.group(1).strip().lower()
+        if key not in data:
+            out.append(f"{{{m.group(1)}}} isn't a column in this campaign's CSV")
+        elif not data[key] and m.group(2) is None:
+            out.append(f"{{{m.group(1)}}} is empty for {lead['domain'] or 'this lead'} — "
+                       f"add a fallback like {{{m.group(1)}|there}}")
+    return list(dict.fromkeys(out))
 
 
 def tracked_sender(sender: Sender, settings: Settings, lead_id: int) -> Sender:
@@ -52,15 +93,22 @@ def tracked_sender(sender: Sender, settings: Settings, lead_id: int) -> Sender:
 
 
 def tag_links(message: str, settings: Settings, campaign_name: str, lead_id: int) -> str:
+    """Adds utm_* parameters to links to the sender's website, written with or without https:// and www."""
     site = settings.sender.website.strip().rstrip("/")
-    if not settings.tracking.utm or not site or site not in message:
+    if not settings.tracking.utm or not site:
         return message
     u = urlparse(site if "://" in site else "https://" + site)
+    host = (u.hostname or "").removeprefix("www.")
+    if not host:
+        return message
     q = dict(parse_qsl(u.query))
     q.update({"utm_source": "outreach", "utm_medium": "contact_form",
               "utm_campaign": re.sub(r"[^a-z0-9]+", "-", campaign_name.lower()).strip("-"), "utm_content": f"lead{lead_id}"})
     tagged = urlunparse(u._replace(path=u.path or "/", query=urlencode(q)))
-    return re.sub(re.escape(site) + r"/?(?![\w/?=&-])", tagged, message, count=1)
+    path = re.escape(u.path.rstrip("/"))
+    # Not part of an email address or a longer host; not followed by more path or a query string.
+    link = re.compile(rf"(?<![\w.@/-])(?:https?://)?(?:www\.)?{re.escape(host)}{path}/?(?![\w/?=&#-])", re.I)
+    return link.sub(lambda _: tagged, message)
 
 
 class Runner:
@@ -74,12 +122,22 @@ class Runner:
         self.cs: CampaignSettings = campaign["settings"] if campaign else CampaignSettings()
         self.r = reporter
         self.cancelled = False
+        self._stopped = asyncio.Event()
         self._gemini: Gemini | None = None
-        self.suppressed = db.suppressed_values()
+        self._captcha_lock = asyncio.Lock()
+        self._captcha_inflight = 0
         self.counts: dict[str, int] = {}
 
     def stop(self) -> None:
         self.cancelled = True
+        self._stopped.set()
+
+    async def _sleep(self, seconds: float) -> None:
+        """A pause that ends early when the job is stopped."""
+        try:
+            await asyncio.wait_for(self._stopped.wait(), seconds)
+        except asyncio.TimeoutError:
+            pass
 
     @property
     def gemini(self) -> Gemini:
@@ -89,9 +147,11 @@ class Runner:
 
     # ------------------------------------------------------------------ helpers
     def _is_suppressed(self, domain: str, emails: list[dict] | None = None) -> bool:
-        if domain in self.suppressed:
+        """Read fresh from the database each time, so opt-outs added during a long run take effect at once."""
+        suppressed = self.db.suppressed_values()
+        if domain in suppressed:
             return True
-        return any(e["email"] in self.suppressed or e["email"].split("@")[1] in self.suppressed for e in emails or [])
+        return any(e["email"] in suppressed or e["email"].split("@")[1] in suppressed for e in emails or [])
 
     def _bump(self, key: str) -> None:
         self.counts[key] = self.counts.get(key, 0) + 1
@@ -102,6 +162,8 @@ class Runner:
     async def write(self, lead: dict, summary: str) -> tuple[str, str]:
         m = self.cs.message
         if m.mode == "template":
+            if problems := template_problems(m.template_subject + "\n" + m.template_body, lead):
+                raise TemplateError("; ".join(problems))
             return render_template(m.template_subject, lead), render_template(m.template_body, lead)
         return await self.gemini.write_message(self.settings.sender, m, lead["data"], summary)
 
@@ -158,7 +220,7 @@ class Runner:
                 if pace and i < total - n and not self.cancelled and b.delay_max_seconds > 0:
                     wait = random.uniform(b.delay_min_seconds, max(b.delay_min_seconds, b.delay_max_seconds))
                     self._stage(slot, f"Pausing {wait:.0f}s before the next submission")
-                    await asyncio.sleep(wait)
+                    await self._sleep(wait)
                     self._stage(slot, "Waiting for the next site")
             finally:
                 slots.put_nowait(slot)
@@ -177,8 +239,10 @@ class Runner:
         assert self.campaign
         if self.cs.message.mode == "ai":
             self.gemini  # fail fast if no key
-        statuses = [S.PENDING] + ([S.ERROR] if retry else [])
-        todo = self.db.leads(self.campaign["id"], statuses=None if lead_ids else statuses, ids=lead_ids)
+        # Picked leads: only ones not visited yet or that crashed. Never re-prepare a sent lead (it would become
+        # "ready" again and could be submitted twice); "Reset and visit again" is the explicit way to do that.
+        statuses = [S.PENDING, S.ERROR] if lead_ids or retry else [S.PENDING]
+        todo = self.db.leads(self.campaign["id"], statuses=statuses, ids=lead_ids)
         if limit:
             todo = todo[:limit]
         if not todo:
@@ -199,7 +263,7 @@ class Runner:
 
         if self._is_suppressed(lead["domain"]):
             return skip("suppressed", "Skipped — on suppression list")
-        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days, lead["id"]):
+        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days):
             return skip("recently_contacted", f"Skipped — contacted in the last {st.limits.domain_cooldown_days} days")
 
         async with pool.context(lead["country"]) as ctx:
@@ -267,8 +331,8 @@ class Runner:
             try:
                 subject, message = await self.write(lead, summary)
             except LLMError as e:
-                self.db.update_lead(lead["id"], status=S.ERROR, reason="llm_error", detail=str(e)[:300],
-                                    emails=email_list, contact_url=contact_url, has_form=bool(form))
+                self.db.update_lead(lead["id"], status=S.ERROR, reason=getattr(e, "reason", "llm_error"),
+                                    detail=str(e)[:300], emails=email_list, contact_url=contact_url, has_form=bool(form))
                 self._bump("errors")
                 return self.r.log("error", f"Message generation failed: {e}", lead)
 
@@ -288,11 +352,15 @@ class Runner:
                    lead_ids: list[int] | None = None) -> None:
         assert self.campaign
         st = self.settings
-        statuses = [S.READY] + ([S.FAILED] if retry_failed else [])
+        approved = True if self.cs.message.require_approval else None
         if lead_ids:
-            todo = [l for l in self.db.leads(self.campaign["id"], ids=lead_ids) if l["status"] in (S.READY, S.FAILED)]
+            picked = self.db.leads(self.campaign["id"], statuses=[S.READY, S.FAILED], ids=lead_ids)
+            # A dry run of picked leads never submits, so it's allowed before approval (as it was).
+            todo = [l for l in picked if dry_run or approved is None or l["approved"]]
+            if skipped := len(picked) - len(todo):
+                self.r.log("warn", f"{skipped} selected lead(s) not sent — approve them first (this campaign requires approval).")
         else:
-            approved = True if self.cs.message.require_approval else None
+            statuses = [S.READY] + ([S.FAILED] if retry_failed else [])
             todo = self.db.leads(self.campaign["id"], statuses=statuses, approved=approved)
         caps = [x for x in [limit, st.limits.max_submissions_per_run] if x]
         if not dry_run:
@@ -323,13 +391,30 @@ class Runner:
                 await solver.close()
         self.r.log("info", "Send finished" if not self.cancelled else "Stopped — leads not yet started are still ready")
 
-    async def _send_one(self, pool: BrowserPool, solver: TwoCaptcha | None, lead: dict, dry_run: bool,
+    def _still_sendable(self, lead: dict, dry_run: bool) -> str:
+        """Why a lead queued at the start of the run must not be sent now ('' if it may). A run can last hours:
+        the lead may have been rejected, unapproved or edited in the meantime."""
+        if lead["status"] not in (S.READY, S.FAILED):
+            return f"its status changed to {lead['status'].replace('_', ' ')}"
+        if lead["sent_at"]:
+            return "it was already submitted"
+        if self.cs.message.require_approval and not dry_run and not lead["approved"]:
+            return "it is no longer approved"
+        return ""
+
+    async def _send_one(self, pool: BrowserPool, solver: TwoCaptcha | None, queued: dict, dry_run: bool,
                         slot: int | None = None) -> None:
         st = self.settings
-        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days, lead["id"]):
+        lead = self.db.lead(queued["id"])
+        if lead is None:
+            return
+        if why := self._still_sendable(lead, dry_run):
+            self._bump("skipped")
+            return self.r.log("skip", f"Not sent — {why} since the run started", lead)
+        if self.db.recently_contacted(lead["domain"], st.limits.domain_cooldown_days):
             self.db.update_lead(lead["id"], status=S.SKIPPED, reason="recently_contacted")
             self._bump("skipped")
-            return self.r.log("skip", "Skipped — contacted recently in another campaign", lead)
+            return self.r.log("skip", f"Skipped — contacted in the last {st.limits.domain_cooldown_days} days", lead)
         if self._is_suppressed(lead["domain"], lead["emails"]):
             self.db.update_lead(lead["id"], status=S.SKIPPED, reason="suppressed")
             self._bump("skipped")
@@ -377,14 +462,24 @@ class Runner:
             if captcha and not dry_run:
                 human = needs_human(captcha)
                 if solver:
-                    if self.db.captcha_spend() >= st.captcha.max_spend_usd:
-                        return fail("captcha_budget", f"Captcha budget of ${st.captcha.max_spend_usd} used up", captcha=captcha.type)
+                    async with self._captcha_lock:  # reserve budget so parallel browsers can't overspend
+                        committed = self.db.captcha_spend() + self._captcha_inflight * CAPTCHA_COST_ESTIMATE
+                        if committed + CAPTCHA_COST_ESTIMATE > st.captcha.max_spend_usd:
+                            return fail("captcha_budget", f"Captcha budget of ${st.captcha.max_spend_usd} used up",
+                                        captcha=captcha.type)
+                        self._captcha_inflight += 1
                     self.r.log("info", f"Solving {captcha.type} with 2captcha…", lead)
                     self._stage(slot, f"Solving {captcha.type} with 2captcha")
                     try:
                         token, cost = await solver.solve(captcha, page.url, pool.user_agent)
                     except Exception as e:  # noqa: BLE001
                         return fail("captcha_failed", f"{captcha.type}: {e}", captcha=captcha.type)
+                    finally:
+                        self._captcha_inflight -= 1
+                    if cost:
+                        self.db.record("captcha", lead, cost)
+                        self.db.update_lead(lead["id"], captcha_cost=lead["captcha_cost"] + cost)
+                        lead["captcha_cost"] += cost
                     await inject(form.frame if captcha.type != "recaptcha_v3" else page.main_frame, captcha, token)
                     if form.frame != page.main_frame:
                         await inject(page.main_frame, captcha, token)
@@ -424,8 +519,10 @@ class Runner:
         sent_at = S.now() if status != "failed" else None
         new_status = {"sent": S.SENT, "sent_unconfirmed": S.SENT_UNCONFIRMED}.get(status, S.FAILED)
         self.db.update_lead(lead["id"], status=new_status, reason="" if sent_at else "submit_failed", detail=detail[:300],
-                            captcha=captcha.type if captcha else "", captcha_cost=lead["captcha_cost"] + cost,
-                            screenshot_filled=filled, screenshot_after=after, attempts=lead["attempts"] + 1, sent_at=sent_at)
+                            captcha=captcha.type if captcha else "", screenshot_filled=filled, screenshot_after=after,
+                            attempts=lead["attempts"] + 1, sent_at=sent_at)
+        if sent_at:
+            self.db.record("send", lead, ts=sent_at)
         self._bump({"sent": "sent", "sent_unconfirmed": "unconfirmed"}.get(status, "failed"))
         level = {"sent": "success", "sent_unconfirmed": "warn"}.get(status, "error")
         label = {"sent": "Sent", "sent_unconfirmed": "Submitted (no confirmation seen)"}.get(status, "Failed")
@@ -451,11 +548,13 @@ class Runner:
                 by_domain.setdefault(l["domain"], []).append(l)
             for e in l["emails"]:
                 by_email[e["email"]] = l
-        own = self.settings.sender.email.lower().split("@")[-1]
+        own = own_address(self.settings.sender.email)
 
         found = opted = 0
         for i, m in enumerate(sorted(messages, key=lambda m: m["date"])):
-            if not m["from"] or m["from"].endswith("@" + own):
+            if not m["from"] or (own and own_address(m["from"]) == own):
+                continue
+            if m.get("automated"):  # form auto-confirmations, out-of-office, bounces, newsletters
                 continue
             lead = None
             for addr in m["to"]:
@@ -472,6 +571,8 @@ class Runner:
                     lead = next((c for c in candidates if c["sent_at"]), candidates[0])
             if lead is None or lead["id"] not in by_id:
                 continue
+            if echoes_our_message(m["text"], (self.db.lead(lead["id"]) or {}).get("message", "")):
+                continue  # the site's form mailed back a copy of what we submitted
             opt_out = is_opt_out(m["text"])
             self.db.update_lead(lead["id"], replied_at=m["date"], reply_from=m["from"], reply_subject=m["subject"][:300],
                                 reply_snippet=m["text"][:1500], opted_out=opt_out)
@@ -480,8 +581,10 @@ class Runner:
             note = ""
             if opt_out:
                 opted += 1
-                if self.settings.compliance.auto_suppress_opt_outs and lead["domain"]:
-                    self.db.suppress([lead["domain"]], source="opt-out", note=f"Reply from {m['from']}")
+                if self.settings.compliance.auto_suppress_opt_outs:
+                    # The domain, and the address itself (it may be on gmail.com etc., not the lead's domain).
+                    self.db.suppress([v for v in (lead["domain"], m["from"]) if v], source="opt-out",
+                                     note=f"Reply from {m['from']}")
                     note = " — opted out, added to suppression list"
             self.r.log("success", f"Reply from {m['from']}: “{m['text'][:90]}”{note}", lead)
             self.r.progress(i + 1, len(messages), replies=found, opt_outs=opted)

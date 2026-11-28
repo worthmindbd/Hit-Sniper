@@ -26,6 +26,7 @@ REASONS = {
     "captcha_budget": "Captcha budget used up",
     "submit_failed": "Submission rejected",
     "llm_error": "Message generation failed",
+    "template_error": "Template placeholder missing or empty",
     "exception": "Unexpected error",
 }
 

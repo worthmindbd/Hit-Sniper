@@ -154,7 +154,7 @@ def test_api_flow(tmp_path, monkeypatch):
     importlib.reload(hitsniper.server)
     from fastapi.testclient import TestClient
 
-    with TestClient(hitsniper.server.app) as c:
+    with TestClient(hitsniper.server.app, base_url="http://localhost") as c:
         assert c.get("/api/auth/status").json() == {"required": False, "authenticated": True}
         cid = c.post("/api/campaigns", json={"name": "API"}).json()["id"]
         up = c.post(f"/api/campaigns/{cid}/upload", files={"file": ("l.csv", b"website,company\nacme.com,Acme\nacme.com,Again\n")}).json()
@@ -169,7 +169,7 @@ def test_api_flow(tmp_path, monkeypatch):
         assert c.get("/").status_code == 200
 
     monkeypatch.setenv("HITSNIPER_PASSWORD", "pw")
-    with TestClient(hitsniper.server.app) as c:
+    with TestClient(hitsniper.server.app, base_url="http://localhost") as c:
         assert c.get("/api/campaigns").status_code == 401
         assert c.post("/api/auth/login", json={"password": "nope"}).status_code == 401
         assert c.post("/api/auth/login", json={"password": "pw"}).status_code == 200

@@ -3,6 +3,7 @@ import {
   RefreshCwIcon,
   SaveIcon,
   SparklesIcon,
+  TriangleAlertIcon,
 } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
@@ -33,7 +34,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { useLeads, useSettings, useUpdateCampaign } from "@/hooks/queries"
+import { useSettings, useUpdateCampaign } from "@/hooks/queries"
 import { api, type Campaign, type MessageCfg } from "@/lib/api"
 
 type Preview = {
@@ -41,18 +42,13 @@ type Preview = {
   message: string
   lead: { id: number; domain: string }
   demo: boolean
+  warnings?: string[]
 }
 
 export function SettingsTab({ campaign }: { campaign: Campaign }) {
   const [msg, setMsg] = useState<MessageCfg>(campaign.settings.message)
   const save = useUpdateCampaign(campaign.id)
   const { data: settings } = useSettings()
-  const { data: sample } = useLeads(campaign.id, {
-    status: "",
-    q: "",
-    page: 1,
-    page_size: 1,
-  })
   const [preview, setPreview] = useState<Preview | null>(null)
   const [previewing, setPreviewing] = useState(false)
 
@@ -60,7 +56,7 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
     JSON.stringify(msg) !== JSON.stringify(campaign.settings.message)
   const set = <K extends keyof MessageCfg>(k: K, v: MessageCfg[K]) =>
     setMsg((m) => ({ ...m, [k]: v }))
-  const csvColumns = Object.keys(sample?.items[0]?.data ?? {})
+  const csvColumns = campaign.csv_columns ?? []
   const variables = [
     "company",
     "first_name",
@@ -230,8 +226,13 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
                   />
                   <FieldDescription>
                     Click to insert a variable.{" "}
+                    <code className="rounded bg-muted px-1">
+                      {"{first_name|there}"}
+                    </code>{" "}
+                    uses “there” when the value is empty.{" "}
                     <code className="rounded bg-muted px-1">[[Hi|Hello]]</code>{" "}
-                    picks one option at random.
+                    picks one option at random. Leads with an unknown or empty
+                    variable get an error instead of a broken message.
                   </FieldDescription>
                   <div className="flex flex-wrap gap-1.5">
                     {variables.map((v) => (
@@ -333,6 +334,19 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
                   {preview.message}
                 </p>
               </div>
+            )}
+            {!!preview?.warnings?.length && (
+              <Alert variant="destructive">
+                <TriangleAlertIcon />
+                <AlertTitle>This template won’t send as is</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc pl-4">
+                    {preview.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
             )}
             <Button
               variant="outline"

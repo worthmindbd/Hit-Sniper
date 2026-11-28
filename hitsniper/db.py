@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+import threading
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -102,9 +103,54 @@ STATUSES = [PENDING, READY, EMAIL_ONLY, SKIPPED, ERROR, SENT, SENT_UNCONFIRMED, 
 
 LEAD_JSON = ("data", "emails")
 
+# Schema changes after the first release. Index i upgrades the database from user_version i to i+1.
+# Never edit an entry once released; append a new one.
+MIGRATIONS: list[str] = [
+    # 1: a permanent record of submissions and captcha spend. Unlike leads.sent_at it survives a lead reset
+    #    and a campaign delete, so the daily cap, domain cooldown and captcha budget can't be bypassed.
+    """
+    CREATE TABLE IF NOT EXISTS history (
+        id          INTEGER PRIMARY KEY,
+        kind        TEXT NOT NULL,              -- 'send' | 'captcha'
+        campaign_id INTEGER,
+        lead_id     INTEGER,
+        domain      TEXT NOT NULL DEFAULT '',
+        amount      REAL NOT NULL DEFAULT 0,    -- USD for 'captcha'
+        ts          TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_history_kind_ts ON history (kind, ts);
+    CREATE INDEX IF NOT EXISTS idx_history_domain ON history (domain, kind, ts);
+    INSERT INTO history (kind, campaign_id, lead_id, domain, ts)
+        SELECT 'send', campaign_id, id, COALESCE(domain, ''), sent_at FROM leads WHERE sent_at IS NOT NULL;
+    INSERT INTO history (kind, campaign_id, lead_id, domain, amount, ts)
+        SELECT 'captcha', campaign_id, id, COALESCE(domain, ''), captcha_cost, updated_at FROM leads WHERE captcha_cost > 0;
+    CREATE TABLE IF NOT EXISTS sessions (
+        token_hash  TEXT PRIMARY KEY,
+        pw_hash     TEXT NOT NULL,
+        created_at  TEXT NOT NULL,
+        expires_at  TEXT NOT NULL
+    );
+    """,
+]
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def local_midnight_utc(day: date | None = None) -> str:
+    """Start of today (or `day`) in this computer's time zone, as a UTC timestamp comparable with stored ones."""
+    d = day or datetime.now().astimezone().date()
+    start = datetime(d.year, d.month, d.day).astimezone()
+    return start.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def local_date(ts: str) -> str:
+    return datetime.fromisoformat(ts).astimezone().date().isoformat()
+
+
+def _like(text: str) -> str:
+    return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
 def _lead(row: sqlite3.Row) -> dict[str, Any]:
@@ -122,15 +168,25 @@ class DB:
     def __init__(self, path: Path):
         self.conn = sqlite3.connect(path, check_same_thread=False, timeout=30)
         self.conn.row_factory = sqlite3.Row
+        self.lock = threading.RLock()  # one connection shared by the event loop and worker threads
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        version = self.conn.execute("PRAGMA user_version").fetchone()[0]
+        for i in range(version, len(MIGRATIONS)):
+            with self.lock:
+                self.conn.executescript(f"BEGIN;\n{MIGRATIONS[i]}\nPRAGMA user_version={i + 1};\nCOMMIT;")
 
     def q(self, sql: str, args: Iterable = ()) -> list[sqlite3.Row]:
-        return self.conn.execute(sql, list(args)).fetchall()
+        with self.lock:
+            return self.conn.execute(sql, list(args)).fetchall()
 
     def x(self, sql: str, args: Iterable = ()) -> sqlite3.Cursor:
-        cur = self.conn.execute(sql, list(args))
-        self.conn.commit()
-        return cur
+        with self.lock:
+            cur = self.conn.execute(sql, list(args))
+            self.conn.commit()
+            return cur
 
     # ---------------------------------------------------------------- settings
     def get_settings(self) -> Settings:
@@ -189,24 +245,25 @@ class DB:
             c = cols.get(key)
             return lead.data.get(c, "").strip() if c else ""
 
-        for i, lead in enumerate(leads):
-            status, reason = PENDING, ""
-            if not lead.url:
-                status, reason = SKIPPED, "invalid_url"
-                stats["invalid"] += 1
-            elif lead.domain in seen:
-                status, reason = SKIPPED, "duplicate_in_csv"
-                stats["duplicates"] += 1
-            if lead.domain:
-                seen.add(lead.domain)
-            country = col(lead, "country")
-            self.conn.execute(
-                "INSERT INTO leads (campaign_id,row_num,domain,url,company,first_name,country,data,status,reason,created_at,updated_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                [cid, start + i, lead.domain, lead.url, col(lead, "company"), col(lead, "first_name"),
-                 country.lower() if len(country) == 2 else "", json.dumps(lead.data), status, reason, ts, ts])
-            stats["added"] += 1
-        self.conn.commit()
+        with self.lock:
+            for i, lead in enumerate(leads):
+                status, reason = PENDING, ""
+                if not lead.url:
+                    status, reason = SKIPPED, "invalid_url"
+                    stats["invalid"] += 1
+                elif lead.domain in seen:
+                    status, reason = SKIPPED, "duplicate_in_csv"
+                    stats["duplicates"] += 1
+                if lead.domain:
+                    seen.add(lead.domain)
+                country = col(lead, "country")
+                self.conn.execute(
+                    "INSERT INTO leads (campaign_id,row_num,domain,url,company,first_name,country,data,status,reason,"
+                    "created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    [cid, start + i, lead.domain, lead.url, col(lead, "company"), col(lead, "first_name"),
+                     country.lower() if len(country) == 2 else "", json.dumps(lead.data), status, reason, ts, ts])
+                stats["added"] += 1
+            self.conn.commit()
         return stats
 
     def lead(self, lead_id: int) -> dict | None:
@@ -224,6 +281,15 @@ class DB:
         if limit:
             sql += f" LIMIT {int(limit)} OFFSET {int(offset)}"
         return [_lead(r) for r in self.q(sql, args)]
+
+    def csv_columns(self, cid: int) -> list[str]:
+        """Column names from the campaign's imported CSV(s), in first-seen order (for template variables)."""
+        cols: dict[str, None] = {}
+        # One row per import (rows of one import share created_at).
+        for (data,) in self.q("SELECT data FROM leads WHERE id IN (SELECT MIN(id) FROM leads WHERE campaign_id=? "
+                              "GROUP BY created_at) ORDER BY id", [cid]):
+            cols.update(dict.fromkeys(json.loads(data)))
+        return list(cols)
 
     def count_leads(self, cid: int | None = None, statuses: list[str] | None = None, search: str = "",
                     replied: bool | None = None, approved: bool | None = None) -> int:
@@ -248,8 +314,9 @@ class DB:
         if replied is not None:
             where.append("replied_at IS NOT NULL" if replied else "replied_at IS NULL")
         if search:
-            where.append("(domain LIKE ? OR company LIKE ? OR emails LIKE ? OR first_name LIKE ?)")
-            args += [f"%{search}%"] * 4
+            where.append("(domain LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\' OR emails LIKE ? ESCAPE '\\'"
+                         " OR first_name LIKE ? ESCAPE '\\')")
+            args += [_like(search)] * 4
         return " AND ".join(where), args
 
     def update_lead(self, lead_id: int, **fields: Any) -> None:
@@ -263,20 +330,26 @@ class DB:
         cols = ", ".join(f"{k}=?" for k in fields)
         self.x(f"UPDATE leads SET {cols} WHERE id=?", [*fields.values(), lead_id])
 
-    def recently_contacted(self, domain: str, days: int, exclude_id: int) -> bool:
+    # ---------------------------------------------------------------- history (sends + captcha spend)
+    def record(self, kind: str, lead: dict, amount: float = 0.0, ts: str | None = None) -> None:
+        self.x("INSERT INTO history (kind, campaign_id, lead_id, domain, amount, ts) VALUES (?,?,?,?,?,?)",
+               [kind, lead["campaign_id"], lead["id"], lead["domain"] or "", amount, ts or now()])
+
+    def recently_contacted(self, domain: str, days: int) -> bool:
+        """A form was submitted to this domain (any campaign, any lead, even since reset or deleted) within `days`."""
         if days <= 0 or not domain:
             return False
         cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
-        return bool(self.q("SELECT 1 FROM leads WHERE domain=? AND id<>? AND sent_at IS NOT NULL AND sent_at>=? LIMIT 1",
-                           [domain, exclude_id, cutoff]))
+        return bool(self.q("SELECT 1 FROM history WHERE kind='send' AND domain=? AND ts>=? LIMIT 1", [domain, cutoff]))
 
     def sent_today(self) -> int:
-        start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(timespec="seconds")
-        return self.q("SELECT COUNT(*) FROM leads WHERE sent_at>=?", [start])[0][0]
+        """Submissions since local midnight."""
+        return self.q("SELECT COUNT(*) FROM history WHERE kind='send' AND ts>=?", [local_midnight_utc()])[0][0]
 
     def captcha_spend(self, cid: int | None = None) -> float:
+        """All-time captcha spend (kept when leads are reset or campaigns deleted), or one campaign's current leads."""
         if cid is None:
-            return float(self.q("SELECT COALESCE(SUM(captcha_cost),0) FROM leads")[0][0])
+            return float(self.q("SELECT COALESCE(SUM(amount),0) FROM history WHERE kind='captcha'")[0][0])
         return float(self.q("SELECT COALESCE(SUM(captcha_cost),0) FROM leads WHERE campaign_id=?", [cid])[0][0])
 
     def stats(self, cid: int | None = None) -> dict:
@@ -308,12 +381,16 @@ class DB:
             "SELECT reason, COUNT(*) FROM leads WHERE campaign_id=? AND status=? GROUP BY reason ORDER BY 2 DESC", [cid, status])}
 
     def daily_activity(self, days: int = 14, cid: int | None = None) -> list[dict]:
-        start = (datetime.now(timezone.utc) - timedelta(days=days - 1)).date()
+        """Sends and replies per local calendar day."""
+        start = datetime.now().astimezone().date() - timedelta(days=days - 1)
+        cutoff = local_midnight_utc(start)
         where, args = ("AND campaign_id=?", [cid]) if cid is not None else ("", [])
-        sent = {r[0]: r[1] for r in self.q(
-            f"SELECT substr(sent_at,1,10), COUNT(*) FROM leads WHERE sent_at>=? {where} GROUP BY 1", [start.isoformat(), *args])}
-        replied = {r[0]: r[1] for r in self.q(
-            f"SELECT substr(replied_at,1,10), COUNT(*) FROM leads WHERE replied_at>=? {where} GROUP BY 1", [start.isoformat(), *args])}
+        sent: dict[str, int] = {}
+        for (ts,) in self.q(f"SELECT ts FROM history WHERE kind='send' AND ts>=? {where}", [cutoff, *args]):
+            sent[local_date(ts)] = sent.get(local_date(ts), 0) + 1
+        replied: dict[str, int] = {}
+        for (ts,) in self.q(f"SELECT replied_at FROM leads WHERE replied_at>=? {where}", [cutoff, *args]):
+            replied[local_date(ts)] = replied.get(local_date(ts), 0) + 1
         out = []
         for i in range(days):
             d = (start + timedelta(days=i)).isoformat()
@@ -378,15 +455,30 @@ class DB:
 
     def suppress(self, values: Iterable[str], source: str = "manual", note: str = "") -> int:
         n = 0
-        for v in values:
-            v = v.strip().lower().removeprefix("www.")
-            if not v:
-                continue
-            cur = self.conn.execute("INSERT OR IGNORE INTO suppression (value, source, note, added_at) VALUES (?,?,?,?)",
-                                    [v, source, note, now()])
-            n += cur.rowcount
-        self.conn.commit()
+        with self.lock:
+            for v in values:
+                v = v.strip().lower().removeprefix("www.")
+                if not v:
+                    continue
+                cur = self.conn.execute("INSERT OR IGNORE INTO suppression (value, source, note, added_at) VALUES (?,?,?,?)",
+                                        [v, source, note, now()])
+                n += cur.rowcount
+            self.conn.commit()
         return n
 
     def unsuppress(self, value: str) -> None:
-        self.x("DELETE FROM suppression WHERE value=?", [value])
+        self.x("DELETE FROM suppression WHERE value=?", [value.strip().lower().removeprefix("www.")])
+
+    # ---------------------------------------------------------------- login sessions
+    def add_session(self, token_hash: str, pw_hash: str, days: int) -> None:
+        expires = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+        self.x("DELETE FROM sessions WHERE expires_at<?", [now()])
+        self.x("INSERT INTO sessions (token_hash, pw_hash, created_at, expires_at) VALUES (?,?,?,?)",
+               [token_hash, pw_hash, now(), expires])
+
+    def session_valid(self, token_hash: str, pw_hash: str) -> bool:
+        return bool(self.q("SELECT 1 FROM sessions WHERE token_hash=? AND pw_hash=? AND expires_at>=?",
+                           [token_hash, pw_hash, now()]))
+
+    def delete_session(self, token_hash: str) -> None:
+        self.x("DELETE FROM sessions WHERE token_hash=?", [token_hash])

@@ -56,6 +56,7 @@ export function ReviewTab({
   const { update, action, bulk } = useLeadMutations()
   const [currentId, setCurrentId] = useState<number | null>(null)
   const [showApproved, setShowApproved] = useState(false)
+  const [editing, setEditing] = useState(false) // the open message has unsaved edits
   const approval = campaign.settings.message.require_approval
 
   const leads = useMemo(
@@ -87,8 +88,19 @@ export function ReviewTab({
   async function reject() {
     if (!current) return
     const next = nextId()
-    await action.mutateAsync({ id: current.id, action: "reject" })
-    toast("Rejected", { description: current.domain ?? undefined })
+    const rejected = current.id
+    await action.mutateAsync({ id: rejected, action: "reject" })
+    toast("Rejected", {
+      description: current.domain ?? undefined,
+      action: {
+        label: "Undo",
+        // "retry" puts a lead rejected in review back to ready
+        onClick: () =>
+          action
+            .mutateAsync({ id: rejected, action: "retry" })
+            .then(() => setCurrentId(rejected)),
+      },
+    })
     setCurrentId(next)
   }
 
@@ -194,7 +206,15 @@ export function ReviewTab({
                 <li key={l.id}>
                   <button
                     type="button"
-                    onClick={() => setCurrentId(l.id)}
+                    onClick={() => {
+                      if (
+                        editing &&
+                        l.id !== current?.id &&
+                        !window.confirm("Discard your unsaved edits?")
+                      )
+                        return
+                      setCurrentId(l.id)
+                    }}
                     className={cn(
                       "flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/60",
                       l.id === current?.id && "bg-muted"
@@ -235,6 +255,7 @@ export function ReviewTab({
                 update.mutate({ id: current.id, approved: false })
               }
               onMove={move}
+              onDirty={setEditing}
             />
           )}
         </div>
@@ -252,6 +273,7 @@ function ReviewEditor({
   onSave,
   onUnapprove,
   onMove,
+  onDirty,
 }: {
   lead: Lead
   position: string
@@ -261,10 +283,16 @@ function ReviewEditor({
   onSave: (subject: string, message: string) => void
   onUnapprove: () => void
   onMove: (delta: number) => void
+  onDirty: (dirty: boolean) => void
 }) {
   const [subject, setSubject] = useState(lead.subject)
   const [message, setMessage] = useState(lead.message ?? "")
   const dirty = subject !== lead.subject || message !== (lead.message ?? "")
+
+  useEffect(() => {
+    onDirty(dirty)
+    return () => onDirty(false)
+  }, [dirty, onDirty])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -279,8 +307,15 @@ function ReviewEditor({
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === "a" && !lead.approved) onApprove(subject, message)
       else if (e.key === "r") onReject()
-      else if (e.key === "j" || e.key === "ArrowDown") onMove(1)
-      else if (e.key === "k" || e.key === "ArrowUp") onMove(-1)
+      else if (["j", "k", "ArrowDown", "ArrowUp"].includes(e.key)) {
+        if (dirty) {
+          toast("You have unsaved changes", {
+            description: "Save or approve this message before moving on.",
+          })
+          return
+        }
+        onMove(e.key === "j" || e.key === "ArrowDown" ? 1 : -1)
+      }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)

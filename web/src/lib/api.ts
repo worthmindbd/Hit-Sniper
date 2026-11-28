@@ -108,6 +108,7 @@ export type Campaign = {
   skip_reasons?: Reason[]
   fail_reasons?: Reason[]
   activity?: Activity[]
+  csv_columns?: string[]
 }
 
 export type JobKind = "prepare" | "send" | "dry_run" | "check_replies"

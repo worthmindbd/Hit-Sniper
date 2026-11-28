@@ -25,7 +25,7 @@ Then open **Settings** and fill in your sender details. Add a Gemini API key if 
 ## Workflow (all in the UI)
 
 1. **New campaign** → upload your CSV → map the columns. Only a website column is required; company, first name and country are optional.
-2. **Message & settings** tab: describe who you are and what you offer, or write a template. Click **Generate preview**.
+2. **Message & settings** tab: describe who you are and what you offer, or write a template. Click **Generate preview**. In templates, `{first_name|there}` uses a fallback when the value is empty. A lead whose template has an unknown or empty variable gets an error instead of a broken message. AI messages that contain a link or email address you didn't provide are rejected.
 3. **Find contacts**: start with "Test on the first 10 leads". Progress streams live.
 4. **Review** tab: edit and approve messages (`A` approve · `R` reject · `J`/`K` move).
 5. **Dry run** (in the ▾ menu next to Find contacts): fills forms without submitting. Check the screenshots in a lead's panel.
@@ -56,21 +56,24 @@ Pick one in **Settings → Environment**. The dashboard checklist adapts to your
 | Browser | Headless or visible | Headless |
 | Access | `hitsniper ui` (only reachable from this machine) | Set `HITSNIPER_PASSWORD`, then `hitsniper ui --host 0.0.0.0` |
 
+Without a password, the UI only answers to `localhost` / `127.0.0.1`, so a website you visit can't reach it. To open it under another name, list that name in `HITSNIPER_ALLOWED_HOSTS`. Either way, requests that change something are refused if they come from another site. After 5 wrong passwords, logins from that address are paused for 15 minutes.
+
 Proxy username templates support `{session}` (one sticky IP per lead) and `{country}` (taken from the lead's country column).
 
 ## Reply tracking
 
 - **Plus-addressing** puts `you+hs123@domain.com` in each form, so every reply maps to its lead.
 - **UTM tags** are added to your website link in messages, so visits show up per lead in your analytics.
-- **Inbox (IMAP)**: under Settings → Reply tracking. **Activity → Check inbox** marks replied leads and detects opt-outs like "unsubscribe", "not interested" or "remove me". Gmail needs an App Password.
+- **Inbox (IMAP)**: under Settings → Reply tracking. **Activity → Check inbox** marks replied leads and detects opt-outs like "unsubscribe", "not interested" or "remove me". An opt-out suppresses both the lead's domain and the address it came from. Automatic mail doesn't count as a reply: form confirmations, out-of-office, bounces and newsletters are ignored. Gmail needs an App Password.
 
 ## Safety rails
 
 Hit-Sniper has these built in:
 
-- A daily cap and a per-run cap.
+- A daily cap (resets at midnight on this computer's clock) and a per-run cap.
 - Random pauses between submissions.
-- A domain cooldown that applies across campaigns.
+- A domain cooldown that applies across campaigns. Every submission is recorded permanently, so resetting a lead or deleting a campaign doesn't reset the cooldown, the daily cap or the captcha budget.
+- Each lead is checked again just before it's submitted. If you reject or unapprove it, or suppress its domain, while a run is going, it isn't sent. A lead that has been submitted is never prepared or sent again unless you reset it.
 - Skipping sites that say "no solicitations".
 - A global suppression list.
 - Approval before sending (on by default).

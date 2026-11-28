@@ -69,6 +69,15 @@ def resolve_columns(headers: list[str], columns: Columns) -> dict[str, str | Non
     return resolved
 
 
+def _encoding(path: Path) -> str:
+    """UTF-8 when the file is valid UTF-8, otherwise Windows-1252 (what Excel on Windows saves "CSV" as)."""
+    try:
+        path.read_bytes().decode("utf-8")
+        return "utf-8-sig"
+    except UnicodeDecodeError:
+        return "cp1252"
+
+
 def _reader(fh):
     sample = fh.read(8192)
     fh.seek(0)
@@ -82,7 +91,7 @@ def _reader(fh):
 
 def preview(path: Path, rows: int = 5) -> dict:
     """Headers, auto-detected column mapping and a few sample rows (for the upload screen)."""
-    with path.open(newline="", encoding="utf-8-sig", errors="replace") as fh:
+    with path.open(newline="", encoding=_encoding(path), errors="replace") as fh:
         reader, headers = _reader(fh)
         sample, count = [], 0
         for row in reader:
@@ -96,7 +105,7 @@ def preview(path: Path, rows: int = 5) -> dict:
 
 
 def load_leads(path: Path, columns: Columns) -> tuple[list[Lead], dict[str, str | None]]:
-    with path.open(newline="", encoding="utf-8-sig", errors="replace") as fh:
+    with path.open(newline="", encoding=_encoding(path), errors="replace") as fh:
         reader, headers = _reader(fh)
         cols = resolve_columns(headers, columns)
         leads = []

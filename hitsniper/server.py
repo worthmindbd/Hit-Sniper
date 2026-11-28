@@ -8,9 +8,12 @@ import json
 import os
 import secrets
 import shutil
+import time
 import uuid
 from contextlib import asynccontextmanager
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
@@ -24,7 +27,16 @@ from .paths import WEB_DIST, data_dir, db_path, uploads_dir
 from .reports import KINDS, REASONS, export_csv
 from .settings import CampaignSettings, Columns, Settings, effective, merge, public, readiness
 
-VERSION = "0.2.0"
+try:
+    VERSION = version("hitsniper")
+except PackageNotFoundError:  # running from a source checkout that isn't installed
+    VERSION = "0.0.0"
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+SESSION_DAYS = 30
+LOGIN_ATTEMPTS, LOGIN_WINDOW_S = 5, 15 * 60
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 # ------------------------------------------------------------------ auth (only when HITSNIPER_PASSWORD is set)
@@ -40,12 +52,46 @@ def _secret() -> bytes:
     return f.read_bytes()
 
 
-def _token() -> str:
+def _pw_hash() -> str:
+    """Ties sessions to the current password: changing HITSNIPER_PASSWORD logs everyone out."""
     return hmac.new(_secret(), _password().encode(), hashlib.sha256).hexdigest()
 
 
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def _authed(request: Request) -> bool:
-    return not _password() or hmac.compare_digest(request.cookies.get("hs_session", ""), _token())
+    if not _password():
+        return True
+    token = request.cookies.get("hs_session", "")
+    return bool(token) and request.app.state.db.session_valid(_token_hash(token), _pw_hash())
+
+
+def _extra_hosts() -> set[str]:
+    return {h.strip().lower() for h in os.environ.get("HITSNIPER_ALLOWED_HOSTS", "").split(",") if h.strip()}
+
+
+def _hostname(value: str) -> str:
+    return (urlparse(value if "//" in value else "//" + value).hostname or "").lower()
+
+
+def _request_allowed(request: Request) -> str:
+    """'' if the request may proceed, otherwise why not.
+
+    Without a password the UI is only for this computer: other Host names are refused (stops DNS rebinding,
+    where a website you visit points its own name at 127.0.0.1). With or without one, a browser request that
+    changes something must come from the UI's own origin (stops other sites posting to it: CSRF)."""
+    host = _hostname(request.headers.get("host", ""))
+    # Behind a reverse proxy the public name arrives here. A cross-site page can't set this header.
+    forwarded = {_hostname(h) for h in request.headers.get("x-forwarded-host", "").split(",") if h.strip()}
+    allowed = _extra_hosts() | (LOCAL_HOSTS if not _password() else {host, *forwarded})
+    if not _password() and host not in allowed:
+        return f"Host {host!r} isn't allowed. Open the UI at http://localhost, or list the name in HITSNIPER_ALLOWED_HOSTS."
+    origin = request.headers.get("origin")
+    if request.method in UNSAFE_METHODS and origin and _hostname(origin) not in allowed:
+        return "Cross-site request refused"
+    return ""
 
 
 @asynccontextmanager
@@ -60,6 +106,8 @@ app = FastAPI(title="Hit-Sniper", version=VERSION, lifespan=lifespan)
 
 @app.middleware("http")
 async def auth_guard(request: Request, call_next):
+    if problem := _request_allowed(request):
+        return JSONResponse({"detail": problem}, status_code=403)
     path = request.url.path
     if path.startswith("/api/") and not path.startswith("/api/auth/") and not _authed(request):
         return JSONResponse({"detail": "Not logged in"}, status_code=401)
@@ -98,19 +146,33 @@ async def auth_status(request: Request):
     return {"required": bool(_password()), "authenticated": _authed(request)}
 
 
+_failed_logins: dict[str, list[float]] = {}
+
+
 @app.post("/api/auth/login")
-async def login(body: Login):
+async def login(body: Login, request: Request):
     if not _password():
         return {"ok": True}
-    if not hmac.compare_digest(body.password, _password()):
+    ip = request.client.host if request.client else "?"
+    recent = [t for t in _failed_logins.get(ip, []) if time.monotonic() - t < LOGIN_WINDOW_S]
+    if len(recent) >= LOGIN_ATTEMPTS:
+        raise HTTPException(429, "Too many wrong passwords — wait 15 minutes and try again")
+    if not hmac.compare_digest(body.password.encode(), _password().encode()):
+        _failed_logins[ip] = [*recent, time.monotonic()]
         raise HTTPException(401, "Wrong password")
+    _failed_logins.pop(ip, None)
+    token = secrets.token_urlsafe(32)
+    db(request).add_session(_token_hash(token), _pw_hash(), SESSION_DAYS)
     resp = JSONResponse({"ok": True})
-    resp.set_cookie("hs_session", _token(), httponly=True, samesite="lax", max_age=60 * 60 * 24 * 30)
+    resp.set_cookie("hs_session", token, httponly=True, samesite="lax", secure=request.url.scheme == "https",
+                    max_age=60 * 60 * 24 * SESSION_DAYS)
     return resp
 
 
 @app.post("/api/auth/logout")
-async def logout():
+async def logout(request: Request):
+    if token := request.cookies.get("hs_session"):
+        db(request).delete_session(_token_hash(token))
     resp = JSONResponse({"ok": True})
     resp.delete_cookie("hs_session")
     return resp
@@ -237,7 +299,8 @@ async def create_campaign(body: CampaignIn, request: Request):
     name = body.name.strip()
     if not name:
         raise HTTPException(422, "Name is required")
-    settings = d.campaign(body.copy_from)["settings"] if body.copy_from and d.campaign(body.copy_from) else None
+    source = d.campaign(body.copy_from) if body.copy_from else None
+    settings = source["settings"] if source else None
     cid = d.create_campaign(name, settings)
     return _campaign_out(d, d.campaign(cid))
 
@@ -250,6 +313,7 @@ async def get_campaign(cid: int, request: Request):
     out["skip_reasons"] = [{"reason": r, "label": REASONS.get(r, r), "count": n} for r, n in d.reason_counts(cid, S.SKIPPED).items()]
     out["fail_reasons"] = [{"reason": r, "label": REASONS.get(r, r), "count": n} for r, n in d.reason_counts(cid, S.FAILED).items()]
     out["activity"] = d.daily_activity(14, cid)
+    out["csv_columns"] = d.csv_columns(cid)
     return out
 
 
@@ -277,10 +341,20 @@ async def delete_campaign(cid: int, request: Request):
 @app.post("/api/campaigns/{cid}/upload")
 async def upload_csv(cid: int, request: Request, file: UploadFile = File(...)):
     _campaign_or_404(db(request), cid)
+    for old in uploads_dir().glob("*.csv"):  # uploads that were never imported
+        if time.time() - old.stat().st_mtime > 24 * 3600:
+            old.unlink(missing_ok=True)
     upload_id = uuid.uuid4().hex
     dest = uploads_dir() / f"{upload_id}.csv"
+    size = 0
     with dest.open("wb") as fh:
-        shutil.copyfileobj(file.file, fh)
+        while chunk := file.file.read(1024 * 1024):
+            size += len(chunk)
+            if size > MAX_UPLOAD_BYTES:
+                fh.close()
+                dest.unlink(missing_ok=True)
+                raise HTTPException(413, f"The file is larger than {MAX_UPLOAD_BYTES // 1024 // 1024} MB")
+            fh.write(chunk)
     try:
         info = preview(dest)
     except Exception as e:  # noqa: BLE001
@@ -436,13 +510,15 @@ class PreviewIn(BaseModel):
 async def preview_message(cid: int, body: PreviewIn, request: Request):
     """Write a sample message with the (possibly unsaved) campaign settings, for a real or a demo lead."""
     from .llm import LLMError
-    from .runner import Runner
+    from .runner import Runner, render_template, template_problems
 
     d = db(request)
     c = _campaign_or_404(d, cid)
     if body.settings:
         c = {**c, "settings": body.settings}
     lead = d.lead(body.lead_id) if body.lead_id else None
+    if lead and lead["campaign_id"] != cid:
+        lead = None
     if not lead:
         candidates = d.leads(cid, [S.READY, S.EMAIL_ONLY, S.SENT, S.SENT_UNCONFIRMED], limit=1)
         lead = candidates[0] if candidates else None
@@ -451,12 +527,20 @@ async def preview_message(cid: int, body: PreviewIn, request: Request):
         lead = {"id": 0, "domain": "brightplumbing.com", "company": "Bright Plumbing", "first_name": "", "data": {
             "company": "Bright Plumbing"}, "site_summary": "Title: Bright Plumbing – 24/7 emergency plumbers in Austin, TX\n"
             "Text: Family-run plumbers serving Austin since 1998. Water heaters, leak detection, drain cleaning."}
-    runner = Runner(d, d.get_settings(), c, reporter=None)  # type: ignore[arg-type]
-    try:
-        subject, message = await runner.write(lead, lead.get("site_summary", ""))
-    except LLMError as e:
-        raise HTTPException(422, str(e))
-    return {"subject": subject, "message": message, "lead": {"id": lead["id"], "domain": lead["domain"]}, "demo": demo}
+    m = c["settings"].message
+    warnings: list[str] = []
+    if m.mode == "template":
+        # Show the result anyway, with what would make it fail for real leads.
+        warnings = template_problems(m.template_subject + "\n" + m.template_body, lead)
+        subject, message = render_template(m.template_subject, lead), render_template(m.template_body, lead)
+    else:
+        runner = Runner(d, d.get_settings(), c, reporter=None)  # type: ignore[arg-type]
+        try:
+            subject, message = await runner.write(lead, lead.get("site_summary", ""))
+        except LLMError as e:
+            raise HTTPException(422, str(e))
+    return {"subject": subject, "message": message, "lead": {"id": lead["id"], "domain": lead["domain"]}, "demo": demo,
+            "warnings": warnings}
 
 
 @app.get("/api/campaigns/{cid}/export/{kind}.csv")
@@ -579,7 +663,7 @@ async def live_status(request: Request):
 @app.get("/api/live/{slot}/frame.jpg")
 async def live_frame(slot: int):
     from .live import hub
-    s = hub._slot(slot)
+    s = hub.slot(slot)
     if not s or not s.frame:
         raise HTTPException(404, "No frame yet")
     return Response(s.frame, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

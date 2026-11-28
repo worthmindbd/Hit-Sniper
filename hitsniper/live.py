@@ -67,20 +67,20 @@ class LiveHub:
         self.job_id = job_id
         self.headless = headless
 
-    def _slot(self, i: int | None) -> Slot | None:
+    def slot(self, i: int | None) -> Slot | None:
         return self.slots[i] if i is not None and 0 <= i < len(self.slots) else None
 
     def start(self, i: int, lead: dict) -> None:
-        if s := self._slot(i):
+        if s := self.slot(i):
             s.state, s.lead_id, s.domain, s.url = "working", lead["id"], lead["domain"] or "", lead["url"] or ""
             s.stage, s.started_at, s.result, s.result_level = "Starting browser", time.time(), "", ""
 
     def stage(self, i: int | None, text: str) -> None:
-        if s := self._slot(i):
+        if s := self.slot(i):
             s.stage = text
 
     def finish(self, i: int, result: str, level: str) -> None:
-        if s := self._slot(i):
+        if s := self.slot(i):
             s.state, s.stage, s.result, s.result_level = "idle", "Waiting for the next site", result, level
             s.done += 1
             s._cdp = None
@@ -88,7 +88,7 @@ class LiveHub:
 
     async def attach(self, i: int | None, page: Page) -> None:
         """Start streaming this page's screen into the slot."""
-        s = self._slot(i)
+        s = self.slot(i)
         if not s:
             return
 
