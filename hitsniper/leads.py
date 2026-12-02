@@ -33,6 +33,8 @@ def normalize_url(raw: str) -> str | None:
     if "://" not in raw:
         raw = "https://" + raw
     parsed = urlparse(raw)
+    if parsed.scheme not in ("http", "https"):
+        return None
     host = (parsed.hostname or "").lower()
     if "." not in host:
         return None

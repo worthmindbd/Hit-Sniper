@@ -94,8 +94,9 @@ class JobManager:
             r.r.log("error", f"Job failed: {error}")
         finally:
             stats = {**job.progress, **r.counts}
-            self.db.finish_job(job.id, status, stats, error)
-            self.broadcast(job, {"type": "status", "status": status, "error": error, "stats": stats})
+            finished_at = self.db.finish_job(job.id, status, stats, error)
+            self.broadcast(job, {"type": "status", "status": status, "error": error, "stats": stats,
+                                 "finished_at": finished_at})
             for q in list(job.subscribers):
                 q.put_nowait(None)
 

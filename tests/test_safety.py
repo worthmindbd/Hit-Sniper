@@ -243,6 +243,53 @@ def test_host_and_origin_checks(server):
         assert c.post("/api/campaigns", json={"name": "y"}).status_code == 200   # CLI/curl: no Origin
 
 
+async def test_empty_lead_ids_targets_nothing(db):
+    cid = campaign(db, "a.com", "b.com", approval=False)
+    a, b = db.leads(cid)
+    db.update_lead(a["id"], status=S.READY, has_form=True, contact_url="https://a.com", approved=True)
+    assert db.leads(cid, ids=[]) == []
+    rep = Collect()
+    await Runner(db, Settings(), db.campaign(cid), rep).prepare(lead_ids=[])
+    assert db.lead(b["id"])["status"] == S.PENDING
+    await Runner(db, Settings(), db.campaign(cid), rep).send(lead_ids=[])
+    assert db.lead(a["id"])["status"] == S.READY and db.lead(a["id"])["sent_at"] is None
+
+
+async def test_check_replies_ignores_uncontacted_and_old_mail(db, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    cid = campaign(db, "ready.com", "failed.com", "sent.com")
+    ready, failed, sent = db.leads(cid)
+    now_dt = datetime.now(timezone.utc)
+    sent_ts = now_dt.isoformat(timespec="seconds")
+    old_ts = (now_dt - timedelta(days=5)).isoformat(timespec="seconds")
+    db.update_lead(ready["id"], status=S.READY)
+    db.update_lead(failed["id"], status=S.FAILED)
+    db.update_lead(sent["id"], status=S.SENT, sent_at=sent_ts)
+    msgs = [
+        {"from": "owner@ready.com", "to": ["me@x.com"], "subject": "Hi", "date": sent_ts, "text": "No thanks"},
+        {"from": "owner@failed.com", "to": ["me@x.com"], "subject": "Hi", "date": sent_ts, "text": "Interested"},
+        {"from": "owner@sent.com", "to": ["me@x.com"], "subject": "Old thread", "date": old_ts, "text": "Old email"},
+    ]
+    monkeypatch.setattr("hitsniper.runner.fetch_messages", lambda cfg, days: msgs)
+    s = merge(Settings(), {"sender": {"email": "me@x.com"},
+                           "imap": {"enabled": True, "host": "h", "username": "u", "password": "p"}})
+    await Runner(db, s, None, Collect()).check_replies()
+    ready, failed, sent = db.leads(cid)
+    assert not ready["replied_at"] and not failed["replied_at"] and not sent["replied_at"]
+    assert "ready.com" not in db.suppressed_values()
+
+
+def test_api_campaign_validation_and_404s(server):
+    from fastapi.testclient import TestClient
+    with TestClient(server.app, base_url="http://localhost") as c:
+        cid = c.post("/api/campaigns", json={"name": "Valid"}).json()["id"]
+        assert c.patch(f"/api/campaigns/{cid}", json={"name": "   "}).status_code == 422
+        assert c.get("/api/campaigns/999999/leads").status_code == 404
+        assert c.get("/api/campaigns/999999/review").status_code == 404
+        assert c.post("/api/campaigns/999999/leads/bulk", json={"action": "approve"}).status_code == 404
+        assert c.get("/api/campaigns/999999/emails").status_code == 404
+
+
 def test_sessions_and_rate_limit(server, monkeypatch):
     from fastapi.testclient import TestClient
     monkeypatch.setenv("HITSNIPER_PASSWORD", "pw")

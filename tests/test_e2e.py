@@ -184,3 +184,35 @@ def test_concurrency_recommendation():
     low_mem = recommend({"cores_physical": 8, "cores_logical": 16, "ram_available_gb": 1.6})
     assert low_mem["recommended"] == 2 and low_mem["limit"] == "memory"
     assert recommend(laptop, headless=False)["recommended"] <= r["recommended"]
+
+
+async def test_long_select_dedup_container_and_analytics_post():
+    from hitsniper.forms import build_plan, find_form, submit_and_verify
+    from hitsniper.settings import Sender
+
+    opts = "".join(f'<option value="c{i}">Country {i}</option>' for i in range(60))
+    html = f"""
+    <div>
+      <input type="email" name="email" required />
+      <select name="country" required>
+        <option value="">Select country</option>
+        {opts}
+        <option value="US">United States</option>
+      </select>
+      <textarea name="message" required></textarea>
+      <textarea name="notes"></textarea>
+      <button type="button" onclick="fetch('/g/collect', {{method: 'POST'}})">Send</button>
+    </div>
+    """
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch()
+        page = await b.new_page()
+        await page.route("**/g/collect", lambda r: r.fulfill(status=204, body=""))
+        await page.set_content(html)
+        form = await find_form(page)
+        assert form is not None
+        plan = build_plan(form, Sender(email="a@b.com", country="US"), "Hi", "Hello there")
+        assert any(v == "US" for v in plan.values.values())
+        status, _ = await submit_and_verify(page, form, wait_s=1.5)
+        await b.close()
+    assert status == "failed"

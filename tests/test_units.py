@@ -33,6 +33,7 @@ def test_normalize_url():
     assert normalize_url("example.com") == "https://example.com"
     assert normalize_url("https://WWW.Example.com/about/") == "https://www.example.com"
     assert normalize_url("http://127.0.0.1:8765/") == "http://127.0.0.1:8765"
+    assert normalize_url("ftp://example.com") is None
     assert normalize_url("not a url") is None
     assert normalize_url("") is None
 
@@ -78,6 +79,8 @@ def test_template_and_tracking():
 def test_reply_parsing():
     body = "Sounds interesting, call me.\n\nOn Mon, Jan 1, Me wrote:\n> original"
     assert reply_text(body) == "Sounds interesting, call me."
+    wrapped = "Yes, let's chat!\n\nOn Mon, Jan 1, 2026 at 10:00 AM Me <me@x.com>\nwrote:\nHi team, original message"
+    assert reply_text(wrapped) == "Yes, let's chat!"
     assert is_opt_out("Please remove me from your list")
     assert is_opt_out("No.")
     assert not is_opt_out("No problem, let's talk Tuesday")

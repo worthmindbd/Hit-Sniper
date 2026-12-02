@@ -93,9 +93,16 @@ async def load(page: Page, url: str) -> tuple[bool, str]:
 
 async def open_site(page: Page, url: str) -> tuple[bool, str]:
     ok, problem = await load(page, url)
-    if not ok and problem.startswith("unreachable") and url.startswith("https://"):
-        alt = url.replace("https://", "https://www.", 1) if "://www." not in url else url.replace("https://", "http://", 1)
-        ok2, problem2 = await load(page, alt)
+    if ok or not problem.startswith("unreachable") or not url.startswith("https://"):
+        return ok, problem
+    alts = []
+    if "://www." not in url:
+        alts.append(url.replace("https://", "https://www.", 1))
+    alts.append(url.replace("https://", "http://", 1))
+    if "://www." not in url:
+        alts.append(url.replace("https://", "http://www.", 1))
+    for alt in alts:
+        ok2, _ = await load(page, alt)
         if ok2:
             return True, ""
     return ok, problem

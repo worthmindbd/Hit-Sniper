@@ -36,69 +36,85 @@ export function useJobStream(jobId: number | null): StreamState {
       }, 1200)
     }
 
-    api.get<Job>(`/jobs/${jobId}`).then((job) => {
-      if (closed) return
-      const logs = job.logs ?? []
-      setState({
-        jobId,
-        job,
-        logs,
-        progress: job.progress ?? (job.stats as Progress),
-        live: job.status === "running",
-      })
-      if (job.status !== "running") return
-      source = new EventSource(`/api/jobs/${jobId}/events`)
-      source.onmessage = (ev) => {
-        const event = JSON.parse(ev.data)
-        if (event.type === "log") {
-          setState((s) =>
-            s.logs.some((l) => l.id === event.id)
-              ? s
-              : { ...s, logs: [...s.logs, event].slice(-3000) }
-          )
-        } else if (event.type === "progress") {
-          const { type: _type, ...progress } = event
-          void _type
-          setState((s) => ({ ...s, progress }))
-        } else if (event.type === "lead") {
-          refreshData()
-        } else if (event.type === "status") {
-          setState((s) => ({
-            ...s,
-            live: false,
-            job: s.job
-              ? {
-                  ...s.job,
-                  status:
-                    event.status === "finished" ? s.job.status : event.status,
-                }
-              : s.job,
-          }))
-          source?.close()
-          for (const key of [
-            "system",
-            "jobs",
-            "job",
-            "dashboard",
-            "campaigns",
-            "campaign",
-            "leads",
-            "review",
-            "emails",
-          ]) {
-            qc.invalidateQueries({ queryKey: [key] })
+    api
+      .get<Job>(`/jobs/${jobId}`)
+      .then((job) => {
+        if (closed) return
+        const logs = job.logs ?? []
+        setState({
+          jobId,
+          job,
+          logs,
+          progress: job.progress ?? (job.stats as Progress),
+          live: job.status === "running",
+        })
+        if (job.status !== "running") return
+        source = new EventSource(`/api/jobs/${jobId}/events`)
+        source.onmessage = (ev) => {
+          const event = JSON.parse(ev.data)
+          if (event.type === "log") {
+            setState((s) =>
+              s.logs.some((l) => l.id === event.id)
+                ? s
+                : { ...s, logs: [...s.logs, event].slice(-3000) }
+            )
+          } else if (event.type === "progress") {
+            const { type: _type, ...progress } = event
+            void _type
+            setState((s) => ({ ...s, progress }))
+          } else if (event.type === "lead") {
+            refreshData()
+          } else if (event.type === "status") {
+            setState((s) => ({
+              ...s,
+              live: false,
+              progress: event.stats ?? s.progress,
+              job: s.job
+                ? {
+                    ...s.job,
+                    status:
+                      event.status === "finished" ? s.job.status : event.status,
+                    error: event.error ?? s.job.error,
+                    stats: event.stats ?? s.job.stats,
+                    finished_at:
+                      event.finished_at ??
+                      s.job.finished_at ??
+                      new Date().toISOString(),
+                  }
+                : s.job,
+            }))
+            source?.close()
+            for (const key of [
+              "system",
+              "jobs",
+              "job",
+              "dashboard",
+              "campaigns",
+              "campaign",
+              "leads",
+              "review",
+              "emails",
+            ]) {
+              qc.invalidateQueries({ queryKey: [key] })
+            }
           }
         }
-      }
-      source.onerror = () => {
-        // The server closes the stream when the job ends; EventSource would retry forever otherwise.
-        if (source?.readyState === EventSource.CLOSED)
-          setState((s) => ({ ...s, live: false }))
-      }
-    })
+        source.onerror = () => {
+          // The server closes the stream when the job ends; EventSource would retry forever otherwise.
+          if (source?.readyState === EventSource.CLOSED)
+            setState((s) => ({ ...s, live: false }))
+        }
+      })
+      .catch(() => {
+        if (!closed) setState((s) => ({ ...s, live: false }))
+      })
 
     return () => {
       closed = true
+      if (refreshTimer.current !== null) {
+        clearTimeout(refreshTimer.current)
+        refreshTimer.current = null
+      }
       source?.close()
     }
   }, [jobId, qc])

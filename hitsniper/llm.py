@@ -60,7 +60,7 @@ def signature(sender: Sender, msg: MessageCfg) -> str:
 class Gemini:
     def __init__(self, cfg: GeminiCfg):
         if not cfg.api_key:
-            raise LLMError("Gemini API key is not set (Settings → AI)")
+            raise LLMError("Gemini API key is not set (Settings → AI (Gemini))")
         self.cfg = cfg
         self.client = genai.Client(api_key=cfg.api_key)
         self._sem = asyncio.Semaphore(4)

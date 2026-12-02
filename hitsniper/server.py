@@ -153,18 +153,26 @@ _failed_logins: dict[str, list[float]] = {}
 async def login(body: Login, request: Request):
     if not _password():
         return {"ok": True}
+    now_m = time.monotonic()
+    if len(_failed_logins) > 500:
+        for k in [k for k, ts in _failed_logins.items() if not any(now_m - t < LOGIN_WINDOW_S for t in ts)]:
+            _failed_logins.pop(k, None)
     ip = request.client.host if request.client else "?"
-    recent = [t for t in _failed_logins.get(ip, []) if time.monotonic() - t < LOGIN_WINDOW_S]
+    recent = [t for t in _failed_logins.get(ip, []) if now_m - t < LOGIN_WINDOW_S]
     if len(recent) >= LOGIN_ATTEMPTS:
         raise HTTPException(429, "Too many wrong passwords — wait 15 minutes and try again")
     if not hmac.compare_digest(body.password.encode(), _password().encode()):
-        _failed_logins[ip] = [*recent, time.monotonic()]
+        _failed_logins[ip] = [*recent, now_m]
         raise HTTPException(401, "Wrong password")
     _failed_logins.pop(ip, None)
     token = secrets.token_urlsafe(32)
     db(request).add_session(_token_hash(token), _pw_hash(), SESSION_DAYS)
     resp = JSONResponse({"ok": True})
-    resp.set_cookie("hs_session", token, httponly=True, samesite="lax", secure=request.url.scheme == "https",
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"
+    )
+    resp.set_cookie("hs_session", token, httponly=True, samesite="lax", secure=is_https,
                     max_age=60 * 60 * 24 * SESSION_DAYS)
     return resp
 
@@ -321,7 +329,12 @@ async def get_campaign(cid: int, request: Request):
 async def patch_campaign(cid: int, body: CampaignPatch, request: Request):
     d = db(request)
     _campaign_or_404(d, cid)
-    d.update_campaign(cid, body.name.strip() if body.name else None, body.settings)
+    name: str | None = None
+    if body.name is not None:
+        name = body.name.strip()
+        if not name:
+            raise HTTPException(422, "Name is required")
+    d.update_campaign(cid, name, body.settings)
     return _campaign_out(d, d.campaign(cid))
 
 
@@ -394,6 +407,7 @@ async def import_csv(cid: int, body: ImportIn, request: Request):
 async def list_leads(cid: int, request: Request, status: str = "", q: str = "", page: int = 1, page_size: int = 50,
                      replied: bool | None = None, approved: bool | None = None):
     d = db(request)
+    _campaign_or_404(d, cid)
     statuses = [s for s in status.split(",") if s] or None
     page_size = max(1, min(page_size, 500))
     total = d.count_leads(cid, statuses, q, replied, approved)
@@ -405,6 +419,7 @@ async def list_leads(cid: int, request: Request, status: str = "", q: str = "", 
 @app.get("/api/campaigns/{cid}/review")
 async def review_queue(cid: int, request: Request):
     d = db(request)
+    _campaign_or_404(d, cid)
     return d.leads(cid, [S.READY])
 
 
@@ -484,6 +499,7 @@ async def lead_action(lead_id: int, body: BulkAction, request: Request):
 @app.post("/api/campaigns/{cid}/leads/bulk")
 async def bulk_action(cid: int, body: BulkAction, request: Request):
     d = db(request)
+    _campaign_or_404(d, cid)
     if body.action not in ACTIONS:
         raise HTTPException(422, "Unknown action")
     leads = d.leads(cid, [S.READY]) if body.all_ready else d.leads(cid, ids=body.ids or [-1])
@@ -557,6 +573,7 @@ async def export(cid: int, kind: str, request: Request):
 @app.get("/api/campaigns/{cid}/emails")
 async def campaign_emails(cid: int, request: Request, q: str = ""):
     d = db(request)
+    _campaign_or_404(d, cid)
     out = []
     for l in d.leads(cid, search=q):
         for e in l["emails"]:
@@ -631,7 +648,15 @@ async def job_events(job_id: int, request: Request):
 
     async def stream():
         if q is None:
-            yield f"data: {json.dumps({'type': 'status', 'status': 'finished'})}\n\n"
+            job = db(request).job(job_id)
+            payload = {
+                "type": "status",
+                "status": job["status"] if job else "finished",
+                "error": job["error"] if job else "",
+                "stats": job["stats"] if job else {},
+                "finished_at": job["finished_at"] if job else None,
+            }
+            yield f"data: {json.dumps(payload)}\n\n"
             return
         try:
             while True:

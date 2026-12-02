@@ -380,7 +380,7 @@ export function LeadsTab({
                           return n
                         })
                       }
-                      aria-label={`Select ${l.domain}`}
+                      aria-label={`Select ${l.domain || l.company || l.url || `lead ${l.id}`}`}
                     />
                   </TableCell>
                   <TableCell className="max-w-64">

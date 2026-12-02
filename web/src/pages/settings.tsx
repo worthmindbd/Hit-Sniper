@@ -172,6 +172,44 @@ function Toggle({
   )
 }
 
+function NumberInput({
+  id,
+  value,
+  onChange,
+  min,
+  max,
+  step,
+}: {
+  id: string
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+}) {
+  const [editing, setEditing] = useState<string | null>(null)
+  return (
+    <Input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={editing ?? String(value)}
+      onFocus={() => setEditing(String(value))}
+      onBlur={() => setEditing(null)}
+      onChange={(e) => {
+        const raw = e.target.value
+        setEditing(raw)
+        if (raw !== "") {
+          const n = Number(raw)
+          if (Number.isFinite(n)) onChange(n)
+        }
+      }}
+    />
+  )
+}
+
 function NumberField({
   id,
   label,
@@ -194,14 +232,13 @@ function NumberField({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
+      <NumberInput
         id={id}
-        type="number"
         min={min}
         max={max}
         step={step}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={onChange}
       />
       {description && <FieldDescription>{description}</FieldDescription>}
     </Field>
@@ -359,13 +396,12 @@ function ConcurrencyField({
   return (
     <Field>
       <FieldLabel htmlFor="b-conc">Browsers at the same time</FieldLabel>
-      <Input
+      <NumberInput
         id="b-conc"
-        type="number"
         min={1}
         max={16}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={onChange}
       />
       <FieldDescription>
         {rec ? (

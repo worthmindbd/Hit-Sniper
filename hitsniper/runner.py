@@ -241,7 +241,7 @@ class Runner:
             self.gemini  # fail fast if no key
         # Picked leads: only ones not visited yet or that crashed. Never re-prepare a sent lead (it would become
         # "ready" again and could be submitted twice); "Reset and visit again" is the explicit way to do that.
-        statuses = [S.PENDING, S.ERROR] if lead_ids or retry else [S.PENDING]
+        statuses = [S.PENDING, S.ERROR] if (lead_ids is not None or retry) else [S.PENDING]
         todo = self.db.leads(self.campaign["id"], statuses=statuses, ids=lead_ids)
         if limit:
             todo = todo[:limit]
@@ -285,7 +285,7 @@ class Runner:
 
             form = await find_form(page)
             contact_url = page.url if form else ""
-            contact_text = home["text"]
+            texts = [home["text"]]
             visited = {page.url.rstrip("/")}
             candidates = contact_links[:3] + ([] if contact_links else guess_paths(lead["url"]))
             budget = st.browser.max_pages_per_site - 1
@@ -304,7 +304,7 @@ class Runner:
                 data = await scan_page(page)
                 for e, t in data["emails"].items():
                     emails.setdefault(e, {"email": e, "type": t, "found_on": page.url})
-                contact_text = data["text"]
+                texts.append(data["text"])
                 form = await find_form(page)
                 if form:
                     contact_url = page.url
@@ -312,13 +312,15 @@ class Runner:
             if self.cs.message.mode == "ai" and about_url and budget > 0 and about_url.rstrip("/") not in visited:
                 self._stage(slot, "Reading the About page for personalization")
                 if (await load(page, about_url))[0]:
-                    summary += "\n\nABOUT PAGE:\n" + summarize(await scan_page(page), 1500)
+                    about_data = await scan_page(page)
+                    texts.append(about_data["text"])
+                    summary += "\n\nABOUT PAGE:\n" + summarize(about_data, 1500)
 
         self._stage(slot, "Checking email addresses")
         email_list = await verify_emails(list(emails.values())) if emails else []
         if self._is_suppressed(lead["domain"], email_list):
             return skip("suppressed", "Skipped — on suppression list", emails=email_list)
-        if st.compliance.skip_no_solicitation and (hit := mentions_no_solicitation(contact_text)):
+        if st.compliance.skip_no_solicitation and (hit := next((m for t in texts if (m := mentions_no_solicitation(t))), None)):
             return skip("no_solicitation", f"Skipped — site says “{hit}”", detail=f"Page says “{hit}”",
                         emails=email_list, contact_url=contact_url)
         if not form and not email_list:
@@ -353,7 +355,7 @@ class Runner:
         assert self.campaign
         st = self.settings
         approved = True if self.cs.message.require_approval else None
-        if lead_ids:
+        if lead_ids is not None:
             picked = self.db.leads(self.campaign["id"], statuses=[S.READY, S.FAILED], ids=lead_ids)
             # A dry run of picked leads never submits, so it's allowed before approval (as it was).
             todo = [l for l in picked if dry_run or approved is None or l["approved"]]
@@ -532,14 +534,14 @@ class Runner:
     async def check_replies(self, since_days: int = 30) -> None:
         imap = self.settings.imap
         if not (imap.enabled and imap.host and imap.username and imap.password):
-            self.r.log("warn", "Inbox isn't connected — add IMAP details in Settings → Tracking.")
+            self.r.log("warn", "Inbox isn't connected — add IMAP details in Settings → Reply tracking.")
             return
         self.r.log("info", f"Reading the last {since_days} days of {imap.folder} on {imap.host}…")
         messages = await asyncio.to_thread(fetch_messages, imap, since_days)
         self.r.log("info", f"Fetched {len(messages)} message(s), matching against leads")
 
         leads = [l for l in self.db.leads(light=True) if l["replied_at"] is None
-                 and l["status"] in (S.SENT, S.SENT_UNCONFIRMED, S.EMAIL_ONLY, S.READY, S.FAILED)]
+                 and l["status"] in (S.SENT, S.SENT_UNCONFIRMED, S.EMAIL_ONLY)]
         by_id = {l["id"]: l for l in leads}
         by_domain: dict[str, list[dict]] = {}
         by_email: dict[str, dict] = {}
@@ -570,6 +572,8 @@ class Runner:
                 if candidates:
                     lead = next((c for c in candidates if c["sent_at"]), candidates[0])
             if lead is None or lead["id"] not in by_id:
+                continue
+            if lead["sent_at"] and m["date"] < lead["sent_at"]:
                 continue
             if echoes_our_message(m["text"], (self.db.lead(lead["id"]) or {}).get("message", "")):
                 continue  # the site's form mailed back a copy of what we submitted

@@ -296,6 +296,7 @@ function ReviewEditor({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (busy) return
       const t = e.target as HTMLElement
       if (t.closest("input, textarea, [contenteditable], [role=dialog]")) {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !lead.approved) {

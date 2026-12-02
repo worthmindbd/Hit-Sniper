@@ -42,7 +42,10 @@ SCAN_JS = r"""
     if (t.closest('form') || !shown(t)) return;
     let p = t.parentElement;
     while (p && p !== document.body) {
-      if (p.querySelector('button, input[type=submit], [role=button]') && p.querySelectorAll('input, textarea, select').length >= 2) { containers.push(p); break; }
+      if (p.querySelector('button, input[type=submit], [role=button]') && p.querySelectorAll('input, textarea, select').length >= 2) {
+        if (!containers.includes(p)) containers.push(p);
+        break;
+      }
       p = p.parentElement;
     }
   });
@@ -70,7 +73,7 @@ SCAN_JS = r"""
         required: el.required || el.getAttribute('aria-required') === 'true' || /\*/.test(label),
         maxlength: el.maxLength > 0 ? el.maxLength : null,
         value: isBox ? el.value : '',
-        options: el.tagName === 'SELECT' ? [...el.options].slice(0, 40).map(o => ({value: o.value, text: clean(o.text)})) : null,
+        options: el.tagName === 'SELECT' ? [...el.options].slice(0, 300).map(o => ({value: o.value, text: clean(o.text)})) : null,
       });
     });
     const btns = [...c.querySelectorAll('button, input[type=submit], input[type=button], [role=button], a.button, .btn')].filter(shown);
@@ -103,6 +106,12 @@ CONSENT_RE = re.compile(r"agree|consent|privacy|terms|gdpr|accept|permission|aut
 NEWSLETTER_RE = re.compile(r"newsletter|subscribe|marketing|updates|offers|promotions|mailing list", re.I)
 PREFERRED_OPTION_RE = re.compile(r"general|other|inquiry|enquiry|business|partnership|sales|new (client|project|business)|email", re.I)
 PLACEHOLDER_OPTION_RE = re.compile(r"^(select|choose|please|--|—|pick|\s*$)", re.I)
+ANALYTICS_POST_RE = re.compile(
+    r"(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|doubleclick\.net|"
+    r"facebook\.com/tr|connect\.facebook\.net|clarity\.ms|hotjar\.com|sentry\.io|ingest\.sentry\.io|"
+    r"segment\.(io|com)|mixpanel\.com|amplitude\.com|plausible\.io|matomo|/g/collect\b|/cdn-cgi/rum)",
+    re.I,
+)
 
 # Order matters: the first rule that matches wins.
 FIELD_RULES: list[tuple[str, re.Pattern]] = [
@@ -310,7 +319,11 @@ async def submit_and_verify(page: Page, form: FormInfo, wait_s: float = 15) -> t
 
     def on_response(resp):
         try:
-            if resp.request.method in ("POST", "PUT") and resp.request.resource_type in ("xhr", "fetch", "document"):
+            if (
+                resp.request.method in ("POST", "PUT")
+                and resp.request.resource_type in ("xhr", "fetch", "document")
+                and not ANALYTICS_POST_RE.search(resp.url)
+            ):
                 posts.append(resp.status)
         except Exception:  # noqa: BLE001
             pass

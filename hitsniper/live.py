@@ -74,6 +74,8 @@ class LiveHub:
         if s := self.slot(i):
             s.state, s.lead_id, s.domain, s.url = "working", lead["id"], lead["domain"] or "", lead["url"] or ""
             s.stage, s.started_at, s.result, s.result_level = "Starting browser", time.time(), "", ""
+            s.frame_b64 = None
+            s.notify()
 
     def stage(self, i: int | None, text: str) -> None:
         if s := self.slot(i):

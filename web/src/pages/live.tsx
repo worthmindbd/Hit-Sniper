@@ -113,7 +113,7 @@ function Screen({
           </span>
         </div>
       )}
-      {working && (
+      {(working || slot.stage.startsWith("Pausing")) && (
         <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-3 pt-8 pb-2.5 text-white">
           <Spinner className="size-3.5 shrink-0" />
           <span

@@ -64,6 +64,7 @@ export function useSaveSettings() {
     onSuccess: (data) => {
       qc.setQueryData(keys.settings, data)
       qc.invalidateQueries({ queryKey: keys.system })
+      qc.invalidateQueries({ queryKey: ["resources"] })
       toast.success("Settings saved")
     },
     onError: (e: Error) =>

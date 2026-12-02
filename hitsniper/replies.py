@@ -86,10 +86,14 @@ def _body_text(msg: email.message.Message) -> str:
 
 def reply_text(body: str) -> str:
     """The new part of a reply: drop quoted lines and everything after 'On ... wrote:'."""
+    lines = body.splitlines()
     out = []
-    for line in body.splitlines():
+    for i, line in enumerate(lines):
         s = line.strip()
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
         if re.match(r"^(on .+wrote:|-----original message-----|from: .+|sent from my )", s, re.I):
+            break
+        if re.match(r"^on .+", s, re.I) and re.match(r"^.*wrote:\s*$", nxt, re.I):
             break
         if s.startswith(">"):
             continue

@@ -51,6 +51,7 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
   const { data: settings } = useSettings()
   const [preview, setPreview] = useState<Preview | null>(null)
   const [previewing, setPreviewing] = useState(false)
+  const [maxWordsText, setMaxWordsText] = useState<string | null>(null)
 
   const dirty =
     JSON.stringify(msg) !== JSON.stringify(campaign.settings.message)
@@ -189,8 +190,17 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
                       type="number"
                       min={30}
                       max={400}
-                      value={msg.max_words}
-                      onChange={(e) => set("max_words", Number(e.target.value))}
+                      value={maxWordsText ?? String(msg.max_words)}
+                      onFocus={() => setMaxWordsText(String(msg.max_words))}
+                      onBlur={() => setMaxWordsText(null)}
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setMaxWordsText(raw)
+                        if (raw !== "") {
+                          const n = Number(raw)
+                          if (Number.isFinite(n)) set("max_words", n)
+                        }
+                      }}
                     />
                   </Field>
                   <Field>

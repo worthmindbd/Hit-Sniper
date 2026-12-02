@@ -305,9 +305,12 @@ class DB:
         if statuses:
             where.append(f"status IN ({','.join('?' * len(statuses))})")
             args += statuses
-        if ids:
-            where.append(f"id IN ({','.join('?' * len(ids))})")
-            args += ids
+        if ids is not None:
+            if ids:
+                where.append(f"id IN ({','.join('?' * len(ids))})")
+                args += ids
+            else:
+                where.append("1=0")
         if approved is not None:
             where.append("approved=?")
             args.append(int(approved))
@@ -402,9 +405,11 @@ class DB:
         return int(self.x("INSERT INTO jobs (campaign_id, kind, status, params, started_at) VALUES (?,?,?,?,?)",
                           [cid, kind, "running", json.dumps(params), now()]).lastrowid)
 
-    def finish_job(self, job_id: int, status: str, stats: dict, error: str = "") -> None:
+    def finish_job(self, job_id: int, status: str, stats: dict, error: str = "") -> str:
+        ts = now()
         self.x("UPDATE jobs SET status=?, stats=?, error=?, finished_at=? WHERE id=?",
-               [status, json.dumps(stats), error, now(), job_id])
+               [status, json.dumps(stats), error, ts, job_id])
+        return ts
 
     def update_job_stats(self, job_id: int, stats: dict) -> None:
         self.x("UPDATE jobs SET stats=? WHERE id=?", [json.dumps(stats), job_id])
