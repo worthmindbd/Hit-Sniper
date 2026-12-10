@@ -140,6 +140,15 @@ function SetupStrip() {
 export function Pipeline({ stats: s }: { stats: Stats }) {
   const found = s.forms_found + s.by_status.email_only
   const share = (v: number) => (s.total ? v / s.total : 0)
+  // Where work is waiting: unvisited leads, then messages ready to send, then replies.
+  const next =
+    s.by_status.pending > 0
+      ? "visited"
+      : s.by_status.ready > 0
+        ? "submitted"
+        : s.sent > 0
+          ? "replied"
+          : null
   return (
     <MetricStrip>
       <Metric
@@ -150,6 +159,7 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
       />
       <Metric
         step
+        current={next === "visited"}
         label="Visited"
         value={num(s.processed)}
         rate={pct(s.processed, s.total)}
@@ -166,6 +176,7 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
       />
       <Metric
         step
+        current={next === "submitted"}
         label="Submitted"
         value={num(s.sent)}
         rate={pct(s.sent, s.forms_found)}
@@ -174,6 +185,7 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
       />
       <Metric
         step
+        current={next === "replied"}
         label="Replied"
         value={num(s.replied)}
         rate={pct(s.replied, s.sent)}
@@ -385,6 +397,7 @@ export function DashboardPage() {
           <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
             <ActivityChart data={data.activity} />
             <Panel
+              className="xl:self-start"
               title="Recent runs"
               actions={
                 <Button
@@ -422,8 +435,9 @@ export function DashboardPage() {
                               </span>
                             )}
                           </div>
-                          <div className="tabular text-[11px] text-muted-foreground">
-                            #{j.id} · {ago(j.started_at)}
+                          <div className="text-xs text-muted-foreground">
+                            <span className="tabular text-[11px]">#{j.id}</span>{" "}
+                            · {ago(j.started_at)}
                           </div>
                         </div>
                         <JobStatusBadge status={j.status} />

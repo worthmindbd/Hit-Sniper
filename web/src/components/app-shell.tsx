@@ -19,6 +19,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router"
 
 import { CommandMenu, MOD_KEY, useCommandMenu } from "@/components/command-menu"
 import { JobDock } from "@/components/job-dock"
+import { StatusGlyph } from "@/components/status-badge"
 import { LogoMark } from "@/components/logo"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
@@ -237,15 +238,12 @@ function TodayMeter() {
               <LaptopIcon className="size-3.5" />
             )}
             <span className="truncate">
-              {cloud
-                ? "Cloud / VPS"
-                : missing > 0
-                  ? "Local"
-                  : "Local connection"}
+              {cloud ? "Cloud / VPS" : "Local connection"}
             </span>
             {missing > 0 && (
-              <span className="tabular ml-auto shrink-0 rounded-[4px] bg-warning/12 px-1.5 py-px text-[10.5px] whitespace-nowrap text-warning">
-                {missing} to set up
+              <span className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-sidebar-foreground/80">
+                <StatusGlyph glyph="pending" className="size-3 text-warning" />
+                <span className="tabular">{missing}</span> to do
               </span>
             )}
           </Link>

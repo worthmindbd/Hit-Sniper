@@ -1,6 +1,8 @@
 import {
   CheckCheckIcon,
   CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ClipboardCheckIcon,
   ExternalLinkIcon,
   InfoIcon,
@@ -17,6 +19,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert"
+import { StatusGlyph } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -200,7 +203,7 @@ export function ReviewTab({
         </Card>
       ) : (
         <div className="grid min-w-0 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <Card className="gap-0 py-0 lg:max-h-[calc(100svh-15rem)] lg:overflow-y-auto">
+          <Card className="gap-0 py-0 max-lg:hidden lg:max-h-[calc(100svh-15rem)] lg:overflow-y-auto">
             <ul className="divide-y">
               {leads.map((l) => (
                 <li key={l.id}>
@@ -216,14 +219,17 @@ export function ReviewTab({
                       setCurrentId(l.id)
                     }}
                     className={cn(
-                      "flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-muted/60",
-                      l.id === current?.id && "bg-muted"
+                      "flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-[color-mix(in_oklch,var(--foreground)_3%,transparent)]",
+                      l.id === current?.id &&
+                        "bg-[color-mix(in_oklch,var(--foreground)_5%,transparent)]"
                     )}
+                    aria-current={l.id === current?.id ? "true" : undefined}
                   >
-                    <span
+                    <StatusGlyph
+                      glyph={l.approved ? "done" : "ready"}
                       className={cn(
-                        "mt-1.5 size-2 shrink-0 rounded-full",
-                        l.approved ? "bg-success" : "bg-info"
+                        "mt-[3px] size-3.5",
+                        l.approved ? "text-success" : "text-info"
                       )}
                     />
                     <span className="min-w-0 flex-1">
@@ -234,6 +240,13 @@ export function ReviewTab({
                         {l.subject}
                       </span>
                     </span>
+                    {l.id === current?.id && (
+                      <span
+                        aria-hidden
+                        title="Current"
+                        className="mt-1.5 size-2 shrink-0 rounded-full border-[1.5px] border-brand"
+                      />
+                    )}
                   </button>
                 </li>
               ))}
@@ -255,6 +268,7 @@ export function ReviewTab({
                 update.mutate({ id: current.id, approved: false })
               }
               onMove={move}
+              canMove={leads.length > 1}
               onDirty={setEditing}
             />
           )}
@@ -273,6 +287,7 @@ function ReviewEditor({
   onSave,
   onUnapprove,
   onMove,
+  canMove,
   onDirty,
 }: {
   lead: Lead
@@ -283,6 +298,7 @@ function ReviewEditor({
   onSave: (subject: string, message: string) => void
   onUnapprove: () => void
   onMove: (delta: number) => void
+  canMove: boolean
   onDirty: (dirty: boolean) => void
 }) {
   const [subject, setSubject] = useState(lead.subject)
@@ -324,10 +340,32 @@ function ReviewEditor({
   })
 
   return (
-    <Card>
+    <Card className="max-sm:overflow-visible">
       <CardHeader>
-        <CardTitle className="truncate">
-          {lead.company || lead.domain}
+        <CardTitle className="flex min-w-0 items-center gap-2">
+          <span className="truncate">{lead.company || lead.domain}</span>
+          {canMove && (
+            <span className="ml-auto flex shrink-0 gap-1 lg:hidden">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="Previous message"
+                disabled={dirty}
+                onClick={() => onMove(-1)}
+              >
+                <ChevronLeftIcon />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="Next message"
+                disabled={dirty}
+                onClick={() => onMove(1)}
+              >
+                <ChevronRightIcon />
+              </Button>
+            </span>
+          )}
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <a
@@ -351,11 +389,12 @@ function ReviewEditor({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {lead.site_summary && (
-          <details className="group rounded-lg bg-muted/50 px-3 py-2 text-sm">
-            <summary className="cursor-pointer text-muted-foreground select-none">
+          <details className="group text-[13px]">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronRightIcon className="size-3.5 transition-transform duration-150 group-open:rotate-90" />
               What their website says
             </summary>
-            <p className="mt-2 max-h-40 overflow-y-auto text-xs whitespace-pre-wrap text-muted-foreground">
+            <p className="mt-2 ml-[7px] max-h-40 overflow-y-auto border-l pl-3.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
               {lead.site_summary.slice(0, 1600)}
             </p>
           </details>
@@ -375,12 +414,12 @@ function ReviewEditor({
               id="review-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="min-h-72 text-[13.5px] leading-relaxed"
+              className="min-h-72 text-[13.5px] leading-relaxed max-sm:min-h-56"
             />
           </Field>
         </FieldGroup>
       </CardContent>
-      <CardFooter className="flex flex-wrap justify-between gap-2 border-t">
+      <CardFooter className="flex flex-wrap justify-between gap-2 border-t max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:rounded-b-[10px] max-sm:bg-card/95 max-sm:py-3 max-sm:backdrop-blur-md">
         <span className="text-xs text-muted-foreground">
           {message.trim().split(/\s+/).filter(Boolean).length} words
           {dirty && " · unsaved changes"}

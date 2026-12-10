@@ -33,6 +33,7 @@ export function Metric({
   share,
   step,
   emphasis,
+  current,
 }: {
   label: React.ReactNode
   value: React.ReactNode
@@ -45,6 +46,8 @@ export function Metric({
   step?: boolean
   /** Live or attention: the one place the signal colour may appear. */
   emphasis?: boolean
+  /** The stage work is waiting at: a steady signal dot (pulsing means running). */
+  current?: boolean
 }) {
   return (
     <div className="relative flex min-w-0 flex-col bg-card px-4 pt-3.5 pb-4">
@@ -57,7 +60,17 @@ export function Metric({
         </span>
       )}
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="truncate font-medium">{label}</span>
+        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+          <span className="truncate">{label}</span>
+          {current && (
+            <span
+              className="size-2 shrink-0 rounded-full border-[1.5px] border-brand"
+              title="Next stage"
+            >
+              <span className="sr-only">(next stage)</span>
+            </span>
+          )}
+        </span>
         {rate && (
           <span
             className="tabular shrink-0 rounded-[4px] bg-muted px-1 py-px text-[10.5px] text-muted-foreground"

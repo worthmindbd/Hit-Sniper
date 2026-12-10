@@ -440,7 +440,7 @@ export function LeadSheet({
               {lead.logs && lead.logs.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <h3 className="text-sm font-medium">History</h3>
-                  <div className="rounded-lg border bg-well p-1">
+                  <div className="rounded-lg bg-well p-1">
                     {lead.logs.map((l) => (
                       <LogLine
                         key={l.id}

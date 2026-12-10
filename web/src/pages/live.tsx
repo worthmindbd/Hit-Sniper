@@ -239,9 +239,12 @@ function StandbyFleet() {
   const n = Math.min(8, Math.max(1, res?.concurrency ?? 4))
   return (
     <section className="flex flex-col gap-3" aria-label="Browsers on standby">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] surface px-4 py-3">
-        <StatusGlyph glyph="pending" className="text-muted-foreground" />
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col gap-3 rounded-[10px] surface px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <StatusGlyph
+            glyph="pending"
+            className="mt-[3px] text-muted-foreground"
+          />
           <p className="text-[13px] font-medium">
             Nothing running.{" "}
             <span className="font-normal text-muted-foreground">
@@ -251,7 +254,12 @@ function StandbyFleet() {
             </span>
           </p>
         </div>
-        <Button variant="outline" size="sm" asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start sm:self-auto"
+          asChild
+        >
           <Link to="/campaigns">
             <MonitorPlayIcon data-icon="inline-start" />
             Start from a campaign

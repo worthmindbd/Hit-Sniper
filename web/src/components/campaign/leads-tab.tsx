@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { StatusBadge } from "@/components/status-badge"
+import { StatusBadge, StatusLabel } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -353,7 +353,7 @@ export function LeadsTab({
                   />
                 </TableHead>
                 <TableHead>Lead</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
                 <TableHead className="hidden md:table-cell">Contact</TableHead>
                 <TableHead className="hidden lg:table-cell">Details</TableHead>
                 <TableHead className="hidden pr-4 text-right sm:table-cell">
@@ -386,15 +386,20 @@ export function LeadsTab({
                       aria-label={`Select ${l.domain || l.company || l.url || `lead ${l.id}`}`}
                     />
                   </TableCell>
-                  <TableCell className="max-w-64">
+                  <TableCell className="max-w-64 max-sm:max-w-[calc(100vw-6.5rem)]">
                     <div className="truncate leading-[18px] font-medium">
                       {l.company || l.domain || l.url || "—"}
                     </div>
                     <div className="truncate font-mono text-[11.5px] leading-4 tracking-[-0.01em] text-muted-foreground">
                       {l.domain ?? l.url}
                     </div>
+                    <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground sm:hidden">
+                      <StatusLabel status={l.status} />
+                      <span aria-hidden>·</span>
+                      <span>{ago(l.updated_at)}</span>
+                    </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <div className="flex items-center gap-1.5">
                       <StatusBadge status={l.status} />
                       {l.status === "ready" && l.approved && (
@@ -420,7 +425,7 @@ export function LeadsTab({
                           .filter(Boolean)
                           .join(" — ")}
                   </TableCell>
-                  <TableCell className="tabular hidden pr-4 text-right text-xs text-muted-foreground sm:table-cell">
+                  <TableCell className="hidden pr-4 text-right text-xs text-muted-foreground sm:table-cell">
                     {ago(l.updated_at)}
                   </TableCell>
                 </TableRow>

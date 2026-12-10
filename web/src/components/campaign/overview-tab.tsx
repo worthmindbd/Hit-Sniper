@@ -91,7 +91,7 @@ function RunPanel({
         </>
       }
       description={
-        <span className="tabular">
+        <span>
           {running
             ? `started ${ago(job.started_at)} · ${duration(job.started_at, null)}`
             : `${ago(job.finished_at ?? job.started_at)} · took ${duration(job.started_at, job.finished_at)}`}
@@ -118,34 +118,41 @@ function RunPanel({
           <JobStatusBadge status={job.status} />
         )
       }
-      bodyClassName="flex flex-col gap-3"
+      flush
+      bodyClassName="flex flex-col"
     >
-      {p && p.total > 0 && (
-        <div className="flex flex-col gap-2">
-          <div className="tabular flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>
-              <span className="text-[13px] text-foreground">{num(p.done)}</span>
-              /{num(p.total)} done
-            </span>
-            {counts.map(([k, v]) => (
-              <span key={k}>
-                <span className="text-foreground">{num(v)}</span>{" "}
-                {COUNT_LABELS[k]}
-              </span>
-            ))}
-            <span className="ml-auto">{pct(p.done, p.total)}</span>
-          </div>
-          <Progress
-            value={(p.done / p.total) * 100}
-            className={cn("h-[3px]", !running && "*:bg-foreground/45")}
-          />
+      {((p && p.total > 0) || running) && (
+        <div className="flex flex-col gap-3 p-4">
+          {p && p.total > 0 && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span>
+                  <span className="tabular text-[13px] text-foreground">
+                    {num(p.done)}
+                  </span>
+                  <span className="tabular">/{num(p.total)}</span> done
+                </span>
+                {counts.map(([k, v]) => (
+                  <span key={k}>
+                    <span className="tabular text-foreground">{num(v)}</span>{" "}
+                    {COUNT_LABELS[k]}
+                  </span>
+                ))}
+                <span className="tabular ml-auto">{pct(p.done, p.total)}</span>
+              </div>
+              <Progress
+                value={(p.done / p.total) * 100}
+                className={cn("h-[3px]", !running && "*:bg-foreground/45")}
+              />
+            </div>
+          )}
+          {running && <LiveStrip />}
         </div>
       )}
-      {running && <LiveStrip />}
       <JobConsole
         logs={stream.logs}
         onLead={onLead}
-        className={running ? "h-72" : "h-52"}
+        className={cn("border-t", running ? "h-72" : "h-52")}
       />
     </Panel>
   )
@@ -230,9 +237,7 @@ function NextStep({
   const Icon = step.icon
   return (
     <div className="flex flex-col gap-3 rounded-[10px] surface px-4 py-3 sm:flex-row sm:items-center">
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-well shadow-edge">
-        <Icon className="size-4 text-foreground" />
-      </div>
+      <Icon className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold">
           <span className="mr-2 text-[11px] font-medium text-muted-foreground">

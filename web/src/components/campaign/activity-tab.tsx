@@ -65,8 +65,9 @@ export function JobHistory({
                 type="button"
                 onClick={() => setSelected(j.id)}
                 className={cn(
-                  "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60",
-                  j.id === current?.id && "bg-muted"
+                  "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_oklch,var(--foreground)_3%,transparent)]",
+                  j.id === current?.id &&
+                    "bg-[color-mix(in_oklch,var(--foreground)_5%,transparent)]"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -81,9 +82,24 @@ export function JobHistory({
                   </span>
                   <JobStatusBadge status={j.status} />
                 </div>
-                <div className="tabular truncate text-xs text-muted-foreground">
+                <div className="truncate text-xs text-muted-foreground">
                   {ago(j.started_at)}
-                  {summary(j) && ` · ${summary(j)}`}
+                  {summary(j) && (
+                    <>
+                      {" · "}
+                      {summary(j)
+                        .split(/(\d[\d,./]*)/)
+                        .map((part, i) =>
+                          i % 2 ? (
+                            <span key={i} className="tabular">
+                              {part}
+                            </span>
+                          ) : (
+                            part
+                          )
+                        )}
+                    </>
+                  )}
                 </div>
               </button>
             </li>
@@ -91,8 +107,8 @@ export function JobHistory({
         </ul>
       </Card>
       {current && (
-        <Card className="min-w-0">
-          <CardHeader>
+        <Card className="min-w-0 gap-0 pb-0">
+          <CardHeader className="border-b">
             <CardTitle>
               {JOB_KIND[current.kind]} #{current.id}
             </CardTitle>
@@ -104,7 +120,7 @@ export function JobHistory({
               )}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0">
             <JobConsole
               logs={stream.logs}
               onLead={onLead}

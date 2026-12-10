@@ -92,7 +92,7 @@ export function CampaignsPage() {
                 <TableHead className="text-right max-md:hidden">
                   Ready
                 </TableHead>
-                <TableHead className="text-right">Sent</TableHead>
+                <TableHead className="text-right max-sm:hidden">Sent</TableHead>
                 <TableHead className="text-right max-sm:hidden">
                   Replies
                 </TableHead>
@@ -110,7 +110,7 @@ export function CampaignsPage() {
                 return (
                   <TableRow
                     key={c.id}
-                    className="h-12 cursor-pointer"
+                    className="h-12 cursor-pointer max-lg:h-auto"
                     onClick={() => navigate(`/campaigns/${c.id}`)}
                   >
                     <TableCell className="max-w-72 pl-4">
@@ -129,6 +129,9 @@ export function CampaignsPage() {
                           </span>
                         )}
                       </div>
+                      <div className="mt-2 lg:hidden">
+                        <StackedBar segments={statusSegments(c.stats)} />
+                      </div>
                     </TableCell>
                     <TableCell className="max-lg:hidden">
                       <StackedBar segments={statusSegments(c.stats)} />
@@ -142,7 +145,7 @@ export function CampaignsPage() {
                     <TableCell className="tabular text-right max-md:hidden">
                       {num(c.stats.by_status.ready)}
                     </TableCell>
-                    <TableCell className="tabular text-right">
+                    <TableCell className="tabular text-right max-sm:hidden">
                       {num(c.stats.sent)}
                     </TableCell>
                     <TableCell className="tabular text-right max-sm:hidden">
@@ -151,7 +154,7 @@ export function CampaignsPage() {
                     <TableCell className="tabular text-right max-sm:hidden">
                       {num(c.stats.emails)}
                     </TableCell>
-                    <TableCell className="tabular pr-4 text-right text-[11px] text-muted-foreground max-md:hidden">
+                    <TableCell className="pr-4 text-right text-xs text-muted-foreground max-md:hidden">
                       {ago(c.created_at)}
                     </TableCell>
                   </TableRow>

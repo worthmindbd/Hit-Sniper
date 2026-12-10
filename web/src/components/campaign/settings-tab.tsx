@@ -109,7 +109,11 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
                   value="ai"
                   className="flex-1 gap-2 px-4 sm:flex-none"
                 >
-                  <SparklesIcon /> AI-personalized (Gemini)
+                  <SparklesIcon />
+                  <span className="max-sm:hidden">
+                    AI-personalized (Gemini)
+                  </span>
+                  <span className="sm:hidden">AI (Gemini)</span>
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="template"
@@ -338,7 +342,7 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {preview && (
-              <div className="flex flex-col gap-2 rounded-lg border bg-well p-3.5">
+              <div className="flex flex-col gap-2 rounded-lg bg-well p-3.5">
                 <div className="text-sm font-medium">{preview.subject}</div>
                 <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
                   {preview.message}

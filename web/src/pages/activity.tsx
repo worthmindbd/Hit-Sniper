@@ -1,5 +1,5 @@
 import { HistoryIcon, InboxIcon } from "lucide-react"
-import { useSearchParams } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
 import { JobHistory } from "@/components/campaign/activity-tab"
 import { PageHeader } from "@/components/page-header"
@@ -35,20 +35,27 @@ export function ActivityPage() {
         title="Activity"
         description="Every run, with its full log. Click a domain in a log to open that lead."
         actions={
-          <Button
-            variant="outline"
-            disabled={!inbox || !!sys?.job || check.isPending}
-            onClick={() => check.mutate()}
-          >
-            {check.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <InboxIcon data-icon="inline-start" />
-            )}
-            {inbox
-              ? "Check inbox for replies"
-              : "Connect inbox in Settings to track replies"}
-          </Button>
+          inbox ? (
+            <Button
+              variant="outline"
+              disabled={!!sys?.job || check.isPending}
+              onClick={() => check.mutate()}
+            >
+              {check.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <InboxIcon data-icon="inline-start" />
+              )}
+              Check inbox for replies
+            </Button>
+          ) : (
+            <Button variant="outline" asChild>
+              <Link to="/settings/tracking">
+                <InboxIcon data-icon="inline-start" />
+                Connect an inbox to track replies
+              </Link>
+            </Button>
+          )
         }
       />
       {isLoading ? (

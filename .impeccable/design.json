@@ -207,7 +207,7 @@
       "refersTo": "input",
       "description": "Recessed well; Signal focus and caret.",
       "html": "<input class=\"ds-input\" placeholder=\"Search domain, company, email…\">",
-      "css": ".ds-input{height:32px;width:280px;padding:0 10px;border:1px solid oklch(1 0 0 / 10%);border-radius:6.4px;background:oklch(0.145 0.004 264);color:oklch(0.962 0.002 264);caret-color:oklch(0.75 0.17 52);font:13px 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 1px oklch(0 0 0 / .12);outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:oklch(0.56 0.006 264)}.ds-input:hover{border-color:oklch(1 0 0 / 12%)}.ds-input:focus-visible{border-color:oklch(0.75 0.17 52 / .7);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .2)}"
+      "css": ".ds-input{height:32px;width:280px;padding:0 10px;border:1px solid oklch(1 0 0 / 10%);border-radius:6.4px;background:oklch(0.145 0.004 264);color:oklch(0.962 0.002 264);caret-color:oklch(0.75 0.17 52);font:13px 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 1px oklch(0 0 0 / .12);outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:oklch(0.62 0.006 264)}.ds-input:hover{border-color:oklch(1 0 0 / 12%)}.ds-input:focus-visible{border-color:oklch(0.75 0.17 52 / .7);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .2)}"
     },
     {
       "name": "Status Tag",
@@ -255,7 +255,7 @@
       "refersTo": "segmented",
       "description": "Well track with a lifted selected segment; mono counts.",
       "html": "<div class=\"ds-seg\"><button class=\"on\">All <i>11,112</i></button><button>Ready <i>4</i></button><button>Sent <i>0</i></button></div>",
-      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:8px;background:oklch(0.145 0.004 264);box-shadow:inset 0 1px 1px oklch(0 0 0 / .12)}.ds-seg button{height:28px;padding:0 10px;border:0;border-radius:6.4px;background:transparent;color:oklch(0.69 0.006 264);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:oklch(0.962 0.002 264)}.ds-seg button.on{background:oklch(1 0 0 / 8%);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%),0 1px 2px oklch(0 0 0 / .2)}.ds-seg i{font:normal 11px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.56 0.006 264);margin-left:4px}"
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:8px;background:oklch(0.145 0.004 264);box-shadow:inset 0 1px 1px oklch(0 0 0 / .12)}.ds-seg button{height:28px;padding:0 10px;border:0;border-radius:6.4px;background:transparent;color:oklch(0.69 0.006 264);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:oklch(0.962 0.002 264)}.ds-seg button.on{background:oklch(1 0 0 / 8%);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%),0 1px 2px oklch(0 0 0 / .2)}.ds-seg i{font:normal 11px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.62 0.006 264);margin-left:4px}"
     },
     {
       "name": "Keycap",
@@ -268,7 +268,7 @@
   ],
   "narrative": {
     "northStar": "The Active Leg",
-    "overview": "Hit-Sniper is an ops console for a fleet of headless browsers working through a lead list. On an orienteering map one leg is drawn in colour, the one you are running now, and the rest of the course stays quiet. The interface works the same way. It is graphite in three layers (ground, sheet, panel), separated by 1px hairlines. Every number, domain, URL and timestamp is set in mono. A single signal orange marks what is running now: the live job, a working browser, the run ticker in the top bar.\n\nThe density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.\n\nThe system rejects the stock SaaS card dashboard: icon + number + label tiles, filled coloured status pills, eyebrow labels above headings, and decorative shadows on in-page surfaces.",
+    "overview": "Hit-Sniper is an ops console for a fleet of headless browsers working through a lead list. On an orienteering map one leg is drawn in colour, the one you are running now, and the rest of the course stays quiet. The interface works the same way. It is graphite in three layers (ground, sheet, panel), separated by 1px hairlines. Every number, domain, URL and timestamp is set in mono. A single signal orange marks what is running now: the live job, a working browser, the run ticker in the top bar.\n\nOn a phone the same system reflows rather than shrinks: tables collapse to stacked rows (name, domain, then status and time on one line), and Review keeps Reject and Approve & next in a sticky bar at the bottom of the screen. The density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.\n\nThe system rejects the stock SaaS card dashboard: icon + number + label tiles, filled coloured status pills, eyebrow labels above headings, and decorative shadows on in-page surfaces.",
     "keyCharacteristics": [
       "Graphite in three tonal layers, with a darker ground behind an inset content sheet",
       "1px hairlines and a lit top edge instead of drop shadows",
@@ -280,7 +280,7 @@
     "rules": [
       {
         "name": "The Active Leg Rule",
-        "body": "Signal orange appears only on what is running or current. Nothing at rest is orange: not the primary button, not tabs, not selected rows.",
+        "body": "Signal orange appears only on what is running or current. A filled, pulsing dot means running; a hollow ring means current (the next pipeline stage, the message under review). The shapes differ so they read apart in a still frame and under reduced motion. Nothing else is orange: not the primary button, not tabs, not row fills.",
         "section": "colors"
       },
       {
@@ -308,17 +308,17 @@
       "**Do** use Panel for every new section and MetricStrip for any set of related numbers.",
       "**Do** set every count, domain, URL, id and clock time in Geist Mono with tabular figures.",
       "**Do** put state in the glyph (dashed ring, ring and dot, half disc, check, cross, struck ring) and keep chips neutral.",
-      "**Do** reserve Signal orange for what is running now: live dots, the top-edge rule, the run ticker, working browser tiles and focus.",
+      "**Do** reserve Signal orange for what is running now (pulsing dot, top-edge rule, run ticker, working browser tiles) and, as a hollow ring, for the current item.",
       "**Do** show an empty state in the shape of what will fill it, such as 14 day slots or standby browser tiles, with one sentence saying what to do next.",
       "**Do** offer a keyboard route for high-volume actions and show it with keycaps."
     ],
     "donts": [
       "**Don't** build icon + number + label card grids.",
-      "**Don't** fill status pills with colour.",
+      "**Don't** fill status pills or count chips with colour; pair a state glyph with neutral text instead.",
       "**Don't** use eyebrows or uppercase tracked labels.",
       "**Don't** put drop shadows on in-page panels; only floating surfaces get the Float shadow.",
       "**Don't** nest a bordered box inside a panel.",
-      "**Don't** use Signal orange on resting UI: primary buttons, tabs, selection or decoration."
+      "**Don't** use Signal orange on resting UI: primary buttons, tabs, row fills or decoration."
     ]
   }
 }

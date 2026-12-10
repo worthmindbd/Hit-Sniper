@@ -2,7 +2,7 @@ import { CopyIcon, DownloadIcon, MailIcon, SearchIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
-import { StatusBadge, ToneBadge } from "@/components/status-badge"
+import { StatusBadge, StatusLabel, ToneBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -137,7 +137,7 @@ export function EmailsTab({
             <TableHeader>
               <TableRow>
                 <TableHead className="pl-4">Email</TableHead>
-                <TableHead>Lead</TableHead>
+                <TableHead className="hidden sm:table-cell">Lead</TableHead>
                 <TableHead className="hidden md:table-cell">Found in</TableHead>
                 <TableHead className="hidden lg:table-cell">
                   Lead status
@@ -148,21 +148,34 @@ export function EmailsTab({
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={`${r.lead_id}-${r.email}`}>
-                  <TableCell className="pl-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[13px]">{r.email}</span>
+                  <TableCell className="pl-4 max-sm:max-w-[calc(100vw-6rem)]">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-mono text-[12.5px] tracking-[-0.01em]">
+                        {r.email}
+                      </span>
                       {r.valid === false && (
                         <ToneBadge tone="danger" dot={false}>
                           No mail server
                         </ToneBadge>
                       )}
                     </div>
-                  </TableCell>
-                  <TableCell className="max-w-56">
                     <button
                       type="button"
                       onClick={() => onLead(r.lead_id)}
-                      className="block max-w-full truncate text-left hover:text-brand"
+                      className="mt-0.5 block max-w-full truncate text-left text-xs text-muted-foreground sm:hidden"
+                    >
+                      {r.company || r.domain}
+                    </button>
+                    <StatusLabel
+                      status={r.status}
+                      className="mt-1 text-xs text-muted-foreground sm:hidden"
+                    />
+                  </TableCell>
+                  <TableCell className="hidden max-w-56 sm:table-cell">
+                    <button
+                      type="button"
+                      onClick={() => onLead(r.lead_id)}
+                      className="block max-w-full truncate text-left hover:underline"
                     >
                       {r.company || r.domain}
                     </button>

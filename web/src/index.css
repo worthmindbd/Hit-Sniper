@@ -88,7 +88,7 @@
   --border: oklch(0.905 0.003 255);
   --input: oklch(0.88 0.004 255);
   --border-strong: oklch(0.85 0.004 255);
-  --faint: oklch(0.58 0.006 255);
+  --faint: oklch(0.5 0.008 255);
   --well: oklch(0.975 0.002 255);
   --edge: inset 0 1px 0 0 oklch(1 0 0 / 70%);
   --edge-strong: inset 0 1px 0 0 oklch(1 0 0 / 90%);
@@ -131,7 +131,7 @@
   --secondary-foreground: oklch(0.962 0.002 264);
   --muted: oklch(0.232 0.005 264);
   --muted-foreground: oklch(0.69 0.006 264);
-  --faint: oklch(0.56 0.006 264);
+  --faint: oklch(0.62 0.006 264);
   --accent: oklch(0.24 0.005 264);
   --accent-foreground: oklch(0.97 0.002 264);
   --destructive: oklch(0.69 0.18 20);

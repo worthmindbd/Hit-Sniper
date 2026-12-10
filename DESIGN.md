@@ -14,7 +14,7 @@ colors:
   hairline-strong: "oklch(1 0 0 / 12%)"
   ink: "oklch(0.962 0.002 264)"
   ink-muted: "oklch(0.69 0.006 264)"
-  ink-faint: "oklch(0.56 0.006 264)"
+  ink-faint: "oklch(0.62 0.006 264)"
   state-done: "oklch(0.76 0.14 152)"
   state-warn: "oklch(0.84 0.13 85)"
   state-info: "oklch(0.74 0.11 245)"
@@ -148,7 +148,7 @@ components:
 
 Hit-Sniper is an ops console for a fleet of headless browsers working through a lead list. On an orienteering map one leg is drawn in colour, the one you are running now, and the rest of the course stays quiet. The interface works the same way. It is graphite in three layers (ground, sheet, panel), separated by 1px hairlines. Every number, domain, URL and timestamp is set in mono. A single signal orange marks what is running now: the live job, a working browser, the run ticker in the top bar.
 
-The density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.
+On a phone the same system reflows rather than shrinks: tables collapse to stacked rows (name, domain, then status and time on one line), and Review keeps Reject and Approve & next in a sticky bar at the bottom of the screen. The density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.
 
 The system rejects the stock SaaS card dashboard: icon + number + label tiles, filled coloured status pills, eyebrow labels above headings, and decorative shadows on in-page surfaces.
 
@@ -165,7 +165,7 @@ The system rejects the stock SaaS card dashboard: icon + number + label tiles, f
 The palette is restrained: cool graphite neutrals with a faint blue cast (hue 264), one warm signal, and five muted state hues used only on glyphs.
 
 ### Primary
-- **Signal Orange** (`signal`): the active leg. It appears on the live dot and its pulse, the travelling light along a running panel's top edge, the run ticker's border and progress hairline, working browser tiles, focus rings and the text caret. Text sitting on Signal uses `signal-ink`.
+- **Signal Orange** (`signal`): the active leg. While something runs, it appears on the pulsing live dot, the travelling light along a running panel's top edge, the run ticker's border and progress hairline, and working browser tiles. At rest, a hollow Signal ring marks the current item: the pipeline stage where work is waiting and the selected lead in Review. It also colours focus rings and the text caret. Text sitting on Signal uses `signal-ink`.
 
 ### Tertiary (state hues, glyph-only)
 - **Done Green** (`state-done`): sent, completed, setup items that pass.
@@ -185,7 +185,7 @@ The palette is restrained: cool graphite neutrals with a faint blue cast (hue 26
 - **Ink** (`ink`), **Muted Ink** (`ink-muted`), **Faint Ink** (`ink-faint`): primary text, secondary text, then table headers, placeholders, axis ticks and group labels.
 
 ### Named Rules
-**The Active Leg Rule.** Signal orange appears only on what is running or current. Nothing at rest is orange: not the primary button, not tabs, not selected rows.
+**The Active Leg Rule.** Signal orange appears only on what is running or current. A filled, pulsing dot means running; a hollow ring means current (the next pipeline stage, the message under review). The shapes differ so they read apart in a still frame and under reduced motion. Nothing else is orange: not the primary button, not tabs, not row fills.
 
 **The Shape-First Rule.** State is carried by the glyph's form: dashed ring (pending), ring and dot (ready), half disc (partial), filled check (done), filled cross (failed), struck ring (skipped), ring and square (stopped). Hue is the second channel and never fills a chip.
 
@@ -253,7 +253,7 @@ Tactile and quiet, with the action named in the label.
 ### Cards / Containers
 - **Panel:** the one container. 10px corners, Panel fill, one hairline, the lit edge. A 44px header strip with a 1.2% ink tint holds the title, an optional inline description and right-aligned actions. `flush` panels drop the body padding for tables, logs and lists.
 - **Live panel:** a Panel with a Signal-tinted border and a 1px Signal rule along its top edge, with a quarter-width light travelling across it (2.4s, ease-in-out, off under reduced motion).
-- **Nesting:** never put a bordered box inside a panel. Split a panel into regions with hairline dividers instead.
+- **Nesting:** never put a bordered box inside a panel. Split a panel into regions with hairline dividers instead: the run log, for example, runs flush to the panel edges below a hairline, on a Well tint.
 
 ### Inputs / Fields
 - **Style:** a recessed Well fill, a 10% white border, the inner well shadow, 6.4px corners and 32px height. Textareas use 10px × 12px padding and relaxed leading.
@@ -286,14 +286,14 @@ An 18px mono key with a 2px bottom border, used for shortcut hints (⌘ K, A, R,
 - **Do** use Panel for every new section and MetricStrip for any set of related numbers.
 - **Do** set every count, domain, URL, id and clock time in Geist Mono with tabular figures.
 - **Do** put state in the glyph (dashed ring, ring and dot, half disc, check, cross, struck ring) and keep chips neutral.
-- **Do** reserve Signal orange for what is running now: live dots, the top-edge rule, the run ticker, working browser tiles and focus.
+- **Do** reserve Signal orange for what is running now (pulsing dot, top-edge rule, run ticker, working browser tiles) and, as a hollow ring, for the current item.
 - **Do** show an empty state in the shape of what will fill it, such as 14 day slots or standby browser tiles, with one sentence saying what to do next.
 - **Do** offer a keyboard route for high-volume actions and show it with keycaps.
 
 ### Don't:
 - **Don't** build icon + number + label card grids.
-- **Don't** fill status pills with colour.
+- **Don't** fill status pills or count chips with colour; pair a state glyph with neutral text instead.
 - **Don't** use eyebrows or uppercase tracked labels.
 - **Don't** put drop shadows on in-page panels; only floating surfaces get the Float shadow.
 - **Don't** nest a bordered box inside a panel.
-- **Don't** use Signal orange on resting UI: primary buttons, tabs, selection or decoration.
+- **Don't** use Signal orange on resting UI: primary buttons, tabs, row fills or decoration.

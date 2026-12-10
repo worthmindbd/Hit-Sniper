@@ -90,10 +90,7 @@ export function JobConsole({
         const el = e.currentTarget
         setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40)
       }}
-      className={cn(
-        "overflow-y-auto rounded-md border bg-well p-1 shadow-[inset_0_1px_2px_oklch(0_0_0/0.12)]",
-        className
-      )}
+      className={cn("overflow-y-auto bg-well/70 p-1.5", className)}
     >
       {logs.length === 0 ? (
         <div className="flex h-full min-h-24 items-center justify-center text-sm text-muted-foreground">
