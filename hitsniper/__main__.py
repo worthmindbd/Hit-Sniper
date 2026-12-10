@@ -113,7 +113,7 @@ def send(campaign: str = typer.Option(..., "--campaign", "-C"), limit: int = 0,
 
 
 @app.command()
-def replies(since_days: int = 30):
+def replies(since_days: int = typer.Option(30, min=1, max=365)):
     """Check the inbox for replies and opt-outs."""
     _run(None, lambda r: r.check_replies(since_days))
 

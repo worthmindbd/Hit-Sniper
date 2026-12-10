@@ -303,3 +303,60 @@ def test_sessions_and_rate_limit(server, monkeypatch):
         for _ in range(5):
             assert c.post("/api/auth/login", json={"password": "no"}).status_code == 401
         assert c.post("/api/auth/login", json={"password": "pw"}).status_code == 429
+
+
+# ------------------------------------------------------------------ input validation
+class _NoBrowser:
+    def __init__(self, *_):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        pass
+
+
+@pytest.mark.parametrize("limit", [-1, -2, 0, None])
+async def test_send_limit_never_exceeds_daily_cap(db, monkeypatch, limit):
+    """A negative limit used to slice from the end (todo[:-1]) and skip the daily cap."""
+    cid = campaign(db, "a.com", "b.com", "c.com", approval=False)
+    for lead in db.leads(cid):
+        db.update_lead(lead["id"], status=S.READY, has_form=True, contact_url=lead["url"], approved=True)
+    sent: list[int] = []
+
+    async def fake_send(self, pool, solver, lead, dry_run, slot=None):
+        sent.append(lead["id"])
+
+    monkeypatch.setattr("hitsniper.runner.BrowserPool", _NoBrowser)
+    monkeypatch.setattr(Runner, "_send_one", fake_send)
+    s = merge(Settings(), {"limits": {"daily_cap": 1}, "browser": {"delay_min_seconds": 0, "delay_max_seconds": 0}})
+    await Runner(db, s, db.campaign(cid), Collect()).send(limit=limit)
+    assert len(sent) == 1
+
+
+def test_api_rejects_bad_job_params_and_contact_urls(server):
+    from fastapi.testclient import TestClient
+    with TestClient(server.app, base_url="http://localhost") as c:
+        cid = c.post("/api/campaigns", json={"name": "V"}).json()["id"]
+        assert c.post(f"/api/campaigns/{cid}/jobs", json={"kind": "send", "limit": -1}).status_code == 422
+        assert c.post(f"/api/campaigns/{cid}/jobs", json={"kind": "prepare", "since_days": 0}).status_code == 422
+        assert c.post("/api/replies/check?since_days=100000").status_code == 422
+        d = server.DB(server.db_path())
+        d.add_leads(cid, [Lead(row_num=2, data={}, url="https://a.com", domain="a.com")], NO_COLS)
+        lid = d.leads(cid)[0]["id"]
+        for bad in ("javascript:alert(1)", "file:///etc/passwd", "a.com"):
+            assert c.patch(f"/api/leads/{lid}", json={"contact_url": bad}).status_code == 422, bad
+        assert c.patch(f"/api/leads/{lid}", json={"contact_url": "https://a.com/contact"}).status_code == 200
+
+
+def test_reply_body_with_unknown_charset():
+    from hitsniper.replies import _body_text
+    msg = email.message_from_string('Content-Type: text/plain; charset="x-unknown-8bit"\n\nNo thanks')
+    assert _body_text(msg) == "No thanks"
+
+
+def test_reply_html_entities_decoded():
+    from hitsniper.replies import _body_text
+    msg = email.message_from_string("Content-Type: text/html\n\n<p>Please&nbsp;remove me &amp; thanks</p>")
+    assert "Please\xa0remove me & thanks" in _body_text(msg)

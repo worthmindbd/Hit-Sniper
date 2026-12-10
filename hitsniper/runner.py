@@ -243,7 +243,7 @@ class Runner:
         # "ready" again and could be submitted twice); "Reset and visit again" is the explicit way to do that.
         statuses = [S.PENDING, S.ERROR] if (lead_ids is not None or retry) else [S.PENDING]
         todo = self.db.leads(self.campaign["id"], statuses=statuses, ids=lead_ids)
-        if limit:
+        if limit and limit > 0:
             todo = todo[:limit]
         if not todo:
             self.r.log("info", "Nothing to prepare — all leads have been visited.")
@@ -364,7 +364,8 @@ class Runner:
         else:
             statuses = [S.READY] + ([S.FAILED] if retry_failed else [])
             todo = self.db.leads(self.campaign["id"], statuses=statuses, approved=approved)
-        caps = [x for x in [limit, st.limits.max_submissions_per_run] if x]
+        # Only positive caps count: a negative one would slice from the end (todo[:-1]) and skip the daily cap.
+        caps = [x for x in [limit, st.limits.max_submissions_per_run] if x and x > 0]
         if not dry_run:
             remaining = st.limits.daily_cap - self.db.sent_today()
             if remaining <= 0:

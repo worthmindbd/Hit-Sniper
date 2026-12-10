@@ -26,10 +26,16 @@ class BrowserPool:
 
     async def __aenter__(self) -> "BrowserPool":
         self._pw = await async_playwright().start()
-        self._browser = await self._pw.chromium.launch(
-            headless=self.cfg.browser.headless,
-            args=["--disable-blink-features=AutomationControlled"],
-        )
+        try:
+            self._browser = await self._pw.chromium.launch(
+                headless=self.cfg.browser.headless,
+                args=["--disable-blink-features=AutomationControlled"],
+            )
+        except BaseException:
+            # __aexit__ doesn't run when __aenter__ fails: stop the Playwright driver here or it's left running.
+            await self._pw.stop()
+            self._pw = None
+            raise
         major = self._browser.version.split(".")[0]
         self.user_agent = (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "

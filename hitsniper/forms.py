@@ -78,7 +78,7 @@ SCAN_JS = r"""
     });
     const btns = [...c.querySelectorAll('button, input[type=submit], input[type=button], [role=button], a.button, .btn')].filter(shown);
     const submit = btns.find(b => (b.getAttribute('type') || '').toLowerCase() === 'submit')
-      || btns.find(b => /send|submit|contact|get in touch|request|enquir|inquir|go\b/i.test(b.innerText || b.value || ''))
+      || btns.find(b => /send|submit|contact|get in touch|request|enquir|inquir|\bgo\b/i.test(b.innerText || b.value || ''))
       || (btns.length === 1 ? btns[0] : null);
     document.querySelectorAll(`[data-hs-submit="${ci}"]`).forEach(b => b.removeAttribute('data-hs-submit'));
     if (submit) submit.setAttribute('data-hs-submit', ci);

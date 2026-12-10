@@ -15,9 +15,9 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import db as S
 from .db import DB
@@ -46,9 +46,13 @@ def _password() -> str:
 
 def _secret() -> bytes:
     f = data_dir() / ".session_secret"
-    if not f.exists():
-        f.write_text(secrets.token_hex(32))
-        f.chmod(0o600)
+    try:  # created owner-only from the start (write-then-chmod leaves it readable for a moment)
+        fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(secrets.token_hex(32))
     return f.read_bytes()
 
 
@@ -441,11 +445,19 @@ class LeadPatch(BaseModel):
     contact_url: str | None = None
 
 
+def _web_url(url: str) -> bool:
+    u = urlparse(url.strip())
+    return u.scheme in ("http", "https") and bool(u.hostname)
+
+
 @app.patch("/api/leads/{lead_id}")
 async def patch_lead(lead_id: int, body: LeadPatch, request: Request):
     d = db(request)
     _lead_or_404(d, lead_id)
     fields = body.model_dump(exclude_none=True)
+    # The browser opens this address when sending, and the UI links to it: only web pages.
+    if fields.get("contact_url") and not _web_url(fields["contact_url"]):
+        raise HTTPException(422, "The contact page must be an http(s):// address")
     if fields:
         d.update_lead(lead_id, **fields)
     return await get_lead(lead_id, request)
@@ -585,11 +597,11 @@ async def campaign_emails(cid: int, request: Request, q: str = ""):
 # ------------------------------------------------------------------ jobs
 class JobIn(BaseModel):
     kind: str
-    limit: int | None = None
+    limit: int | None = Field(None, ge=1)
     retry: bool = False
     retry_failed: bool = False
     lead_ids: list[int] | None = None
-    since_days: int = 30
+    since_days: int = Field(30, ge=1, le=365)
 
 
 @app.post("/api/campaigns/{cid}/jobs")
@@ -605,7 +617,7 @@ async def start_job(cid: int, body: JobIn, request: Request):
 
 
 @app.post("/api/replies/check")
-async def check_replies(request: Request, since_days: int = 30):
+async def check_replies(request: Request, since_days: int = Query(30, ge=1, le=365)):
     try:
         job_id = jobs(request).start("check_replies", None, {"since_days": since_days})
     except Busy as e:

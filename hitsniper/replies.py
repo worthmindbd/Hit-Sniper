@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import email
+import html as htmllib
 import imaplib
 import re
 from datetime import datetime, timedelta, timezone
@@ -74,13 +75,16 @@ def _body_text(msg: email.message.Message) -> str:
             continue
         if not payload:
             continue
-        text = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+        try:
+            text = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+        except LookupError:  # a charset Python doesn't know (e.g. "unknown-8bit"): one bad mail mustn't stop the check
+            text = payload.decode("utf-8", errors="replace")
         if ctype == "text/plain":
             return text
         if ctype == "text/html" and not html:
             html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.S | re.I)
             html = re.sub(r"<br\s*/?>|</p>|</div>", "\n", html, flags=re.I)
-            html = re.sub(r"<[^>]+>", " ", html)
+            html = htmllib.unescape(re.sub(r"<[^>]+>", " ", html))
     return html
 
 
@@ -110,10 +114,26 @@ def _mailbox(name: str) -> str:
     return '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def _connect(cfg: ImapCfg, timeout: int) -> imaplib.IMAP4:
+    """SSL, or on port 143 a plain connection upgraded with STARTTLS, so the password never travels unencrypted."""
+    if cfg.port != 143:
+        return imaplib.IMAP4_SSL(cfg.host, cfg.port, timeout=timeout)
+    conn = imaplib.IMAP4(cfg.host, cfg.port, timeout=timeout)
+    try:
+        conn.starttls()
+    except Exception as e:
+        try:
+            conn.shutdown()
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"{cfg.host}:143 doesn't offer STARTTLS — use port 993 (SSL)") from e
+    return conn
+
+
 def fetch_messages(cfg: ImapCfg, since_days: int = 30, limit: int = 1000) -> list[dict]:
     """Blocking IMAP fetch (run in a thread). Returns recent messages with sender, recipients, subject and reply text."""
     since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime("%d-%b-%Y")
-    conn = imaplib.IMAP4_SSL(cfg.host, cfg.port, timeout=30) if cfg.port != 143 else imaplib.IMAP4(cfg.host, cfg.port, timeout=30)
+    conn = _connect(cfg, 30)
     try:
         conn.login(cfg.username, cfg.password)
         status, _ = conn.select(_mailbox(cfg.folder), readonly=True)
@@ -156,7 +176,7 @@ def fetch_messages(cfg: ImapCfg, since_days: int = 30, limit: int = 1000) -> lis
 
 
 def test_connection(cfg: ImapCfg) -> str:
-    conn = imaplib.IMAP4_SSL(cfg.host, cfg.port, timeout=20) if cfg.port != 143 else imaplib.IMAP4(cfg.host, cfg.port, timeout=20)
+    conn = _connect(cfg, 20)
     try:
         conn.login(cfg.username, cfg.password)
         status, data = conn.select(_mailbox(cfg.folder), readonly=True)
