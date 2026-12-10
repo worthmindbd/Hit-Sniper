@@ -11,3 +11,6 @@ __pycache__/
 # frontend
 web/node_modules/
 hitsniper/web/dist/
+
+# Impeccable design-review screenshots (regenerated per review)
+.impeccable/review/
