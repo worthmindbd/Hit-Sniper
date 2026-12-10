@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { PlusIcon, SearchIcon, ShieldBanIcon, Trash2Icon } from "lucide-react"
+import { ArrowRightIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
+import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
-import { ToneBadge } from "@/components/status-badge"
+import { StatusGlyph, ToneBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -14,13 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import {
   Field,
   FieldDescription,
@@ -43,9 +37,89 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
-import { keys, useSuppression } from "@/hooks/queries"
+import { keys, useSettings, useSuppression } from "@/hooks/queries"
 import { api } from "@/lib/api"
 import { ago, num } from "@/lib/format"
+
+/**
+ * Empty list: the table's own shape, with one row per way an entry arrives,
+ * and whether opt-outs are actually being added automatically right now.
+ */
+function EmptyList() {
+  const { data: settings } = useSettings()
+  const inbox = !!(settings?.imap.enabled && settings.imap.host)
+  const auto = settings?.compliance.auto_suppress_opt_outs ?? true
+  const watching = inbox && auto
+  const sources = [
+    {
+      tone: "warning" as const,
+      chip: "Opt-out reply",
+      entry: "Leads who reply asking to stop",
+      note: watching
+        ? "Added automatically when the inbox is checked"
+        : "Added automatically once reply tracking is on",
+    },
+    {
+      tone: "neutral" as const,
+      chip: "Manual",
+      entry: "Clients, competitors, partners",
+      note: "Added by you, on the left",
+    },
+  ]
+  return (
+    <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b px-4 py-2.5 text-xs font-medium text-faint md:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)]">
+        <span>Entry</span>
+        <span>Source</span>
+        <span className="max-md:hidden">Note</span>
+      </div>
+      <ul>
+        {sources.map((r) => (
+          <li
+            key={r.chip}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-dashed px-4 py-3 md:grid-cols-[minmax(0,1fr)_8.5rem_minmax(0,1fr)]"
+          >
+            <span className="flex min-w-0 items-center gap-2.5 text-[13px] text-muted-foreground">
+              <StatusGlyph glyph="pending" className="text-faint" />
+              <span className="truncate">{r.entry}</span>
+            </span>
+            <ToneBadge tone={r.tone} className="opacity-70">
+              {r.chip}
+            </ToneBadge>
+            <span className="truncate text-xs text-faint max-md:hidden">
+              {r.note}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
+        <p className="min-w-0 flex-1 text-[13px]">
+          <span className="font-medium">Nothing is suppressed yet.</span>{" "}
+          <span className="text-muted-foreground">
+            {watching
+              ? "Every lead can be contacted. Opt-out replies will be added here as the inbox is checked."
+              : inbox
+                ? "Every lead can be contacted. Automatic opt-outs are turned off, so replies asking to stop won't be added."
+                : "Every lead can be contacted. Reply tracking is off, so replies asking to stop won't be added automatically."}
+          </span>
+        </p>
+        {!watching && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start sm:self-auto"
+            asChild
+          >
+            <Link to={inbox ? "/settings/limits" : "/settings/tracking"}>
+              {inbox ? "Turn on automatic opt-outs" : "Connect an inbox"}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function SuppressionPage() {
   const qc = useQueryClient()
@@ -78,7 +152,7 @@ export function SuppressionPage() {
     <>
       <PageHeader
         title="Suppression list"
-        description="Domains and email addresses that are never contacted, in any campaign. Opt-out replies are added automatically."
+        description="Domains and email addresses that are never contacted, in any campaign. Opt-out replies are added automatically when reply tracking is on."
       />
       <div className="grid min-w-0 gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Card className="lg:self-start">
@@ -133,32 +207,30 @@ export function SuppressionPage() {
           </CardFooter>
         </Card>
         <div className="flex min-w-0 flex-col gap-3">
-          <InputGroup className="sm:w-72">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              placeholder={`Search ${num(data?.length ?? 0)} entries`}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          </InputGroup>
+          {!!data?.length && (
+            <InputGroup className="sm:w-72">
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                placeholder={`Search ${num(data.length)} entries`}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </InputGroup>
+          )}
           <Card className="gap-0 py-0">
-            {rows.length === 0 ? (
-              <Empty className="py-16">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ShieldBanIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    {data?.length ? "No matches" : "The list is empty"}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    Add existing clients, competitors, or anyone who asked not
-                    to be contacted.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
+            {!data ? null : data.length === 0 ? (
+              <EmptyList />
+            ) : rows.length === 0 ? (
+              <div className="flex flex-wrap items-center gap-3 px-4 py-6 text-[13px] text-muted-foreground">
+                <span className="min-w-0 flex-1">
+                  No entry contains “{filter}”.
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => setFilter("")}>
+                  Clear search
+                </Button>
+              </div>
             ) : (
               <Table>
                 <TableHeader>
@@ -175,7 +247,7 @@ export function SuppressionPage() {
                 <TableBody>
                   {rows.map((r) => (
                     <TableRow key={r.value}>
-                      <TableCell className="pl-4 font-mono text-[13px]">
+                      <TableCell className="pl-4 font-mono text-[12.5px] tracking-[-0.01em]">
                         {r.value}
                       </TableCell>
                       <TableCell>
