@@ -2,31 +2,24 @@ import {
   ArrowRightIcon,
   ClipboardCheckIcon,
   FileSpreadsheetIcon,
-  GlobeIcon,
   MailIcon,
-  MessageSquareReplyIcon,
   MonitorPlayIcon,
   RadarIcon,
   SendIcon,
   SquareIcon,
-  TextCursorInputIcon,
 } from "lucide-react"
 
 import { Link } from "react-router"
 
 import { JobConsole } from "@/components/job-console"
 import { StackedBar } from "@/components/progress-bar"
-import { StatCard } from "@/components/stat-card"
-import { JobStatusBadge } from "@/components/status-badge"
-import { Button } from "@/components/ui/button"
+import { Panel } from "@/components/panel"
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+  JobStatusBadge,
+  StatusGlyph,
+  leadGlyph,
+} from "@/components/status-badge"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyContent,
@@ -36,15 +29,15 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Progress } from "@/components/ui/progress"
-import { Spinner } from "@/components/ui/spinner"
 import { useJobs, useStopJob, useSystem, type StartJob } from "@/hooks/queries"
 import { useJobStream } from "@/hooks/use-job-stream"
 import type { Campaign, Progress as JobProgress, Reason } from "@/lib/api"
 import { ago, duration, num, pct } from "@/lib/format"
-import { JOB_KIND, LEAD_STATUS, STATUS_ORDER, TONE_DOT } from "@/lib/status"
+import { JOB_KIND, LEAD_STATUS, STATUS_ORDER, TONE_TEXT } from "@/lib/status"
 import { cn } from "@/lib/utils"
 import { LiveStrip } from "@/pages/live"
 import { statusSegments } from "@/pages/campaigns"
+import { Pipeline } from "@/pages/dashboard"
 
 type Tab = "overview" | "leads" | "review" | "emails" | "activity" | "settings"
 
@@ -85,69 +78,76 @@ function RunPanel({
   ) as [string, number][]
 
   return (
-    <Card className={cn(running && "ring-brand/30")}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          {running && <Spinner className="text-brand" />}
+    <Panel
+      live={running}
+      title={
+        <>
+          {running ? (
+            <span className="size-2 signal-pulse rounded-full bg-brand" />
+          ) : null}
           {running
             ? `${JOB_KIND[job.kind]} in progress`
-            : `Last run: ${JOB_KIND[job.kind]}`}
-        </CardTitle>
-        <CardDescription>
+            : `Last run · ${JOB_KIND[job.kind]}`}
+        </>
+      }
+      description={
+        <span className="tabular">
           {running
-            ? `Started ${ago(job.started_at)} · ${duration(job.started_at, null)}`
+            ? `started ${ago(job.started_at)} · ${duration(job.started_at, null)}`
             : `${ago(job.finished_at ?? job.started_at)} · took ${duration(job.started_at, job.finished_at)}`}
-        </CardDescription>
-        <CardAction className="flex items-center gap-2">
-          {running ? (
-            <>
-              <Button size="sm" variant="ghost" asChild>
-                <Link to="/live">
-                  <MonitorPlayIcon data-icon="inline-start" /> Watch live
-                </Link>
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={stop.isPending}
-                onClick={() => stop.mutate(job.id)}
-              >
-                <SquareIcon data-icon="inline-start" /> Stop
-              </Button>
-            </>
-          ) : (
-            <JobStatusBadge status={job.status} />
-          )}
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {p && p.total > 0 && (
-          <div className="flex flex-col gap-2">
-            <Progress value={(p.done / p.total) * 100} className="h-1.5" />
-            <div className="tabular flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>
-                <span className="font-medium text-foreground">
-                  {num(p.done)}
-                </span>{" "}
-                / {num(p.total)} done
+        </span>
+      }
+      actions={
+        running ? (
+          <>
+            <Button size="sm" variant="ghost" asChild>
+              <Link to="/live">
+                <MonitorPlayIcon data-icon="inline-start" /> Watch live
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={stop.isPending}
+              onClick={() => stop.mutate(job.id)}
+            >
+              <SquareIcon data-icon="inline-start" /> Stop
+            </Button>
+          </>
+        ) : (
+          <JobStatusBadge status={job.status} />
+        )
+      }
+      bodyClassName="flex flex-col gap-3"
+    >
+      {p && p.total > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="tabular flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span>
+              <span className="text-[13px] text-foreground">{num(p.done)}</span>
+              /{num(p.total)} done
+            </span>
+            {counts.map(([k, v]) => (
+              <span key={k}>
+                <span className="text-foreground">{num(v)}</span>{" "}
+                {COUNT_LABELS[k]}
               </span>
-              {counts.map(([k, v]) => (
-                <span key={k}>
-                  <span className="font-medium text-foreground">{num(v)}</span>{" "}
-                  {COUNT_LABELS[k]}
-                </span>
-              ))}
-            </div>
+            ))}
+            <span className="ml-auto">{pct(p.done, p.total)}</span>
           </div>
-        )}
-        {running && <LiveStrip />}
-        <JobConsole
-          logs={stream.logs}
-          onLead={onLead}
-          className={running ? "h-72" : "h-52"}
-        />
-      </CardContent>
-    </Card>
+          <Progress
+            value={(p.done / p.total) * 100}
+            className={cn("h-[3px]", !running && "*:bg-foreground/45")}
+          />
+        </div>
+      )}
+      {running && <LiveStrip />}
+      <JobConsole
+        logs={stream.logs}
+        onLead={onLead}
+        className={running ? "h-72" : "h-52"}
+      />
+    </Panel>
   )
 }
 
@@ -229,18 +229,21 @@ function NextStep({
   const { title, text, action } = step
   const Icon = step.icon
   return (
-    <Card size="sm" className="bg-muted/40">
-      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background ring-1 ring-foreground/10">
-          <Icon className="size-4 text-brand" />
+    <div className="flex flex-col gap-3 rounded-[10px] surface px-4 py-3 sm:flex-row sm:items-center">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-well shadow-edge">
+        <Icon className="size-4 text-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] font-semibold">
+          <span className="mr-2 text-[11px] font-medium text-muted-foreground">
+            Next
+          </span>
+          {title}
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium">{title}</div>
-          <div className="text-sm text-muted-foreground">{text}</div>
-        </div>
-        {action}
-      </CardContent>
-    </Card>
+        <div className="text-xs text-muted-foreground">{text}</div>
+      </div>
+      {action}
+    </div>
   )
 }
 
@@ -255,34 +258,35 @@ function Reasons({
 }) {
   if (!reasons?.length) return null
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>
+    <Panel
+      title={title}
+      actions={
+        <span className="tabular text-[11px] text-muted-foreground">
           {num(total)} lead{total === 1 ? "" : "s"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-2.5">
-          {reasons.map((r) => (
-            <li key={r.reason} className="flex flex-col gap-1">
-              <div className="flex justify-between text-sm">
-                <span>{r.label}</span>
-                <span className="tabular text-muted-foreground">
-                  {num(r.count)}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-muted-foreground/40"
-                  style={{ width: pct(r.count, total) }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+        </span>
+      }
+      flush
+    >
+      <ul className="divide-y">
+        {reasons.map((r) => (
+          <li
+            key={r.reason}
+            className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem] items-center gap-3 px-4 py-2 text-[13px]"
+          >
+            <span className="truncate">{r.label}</span>
+            <span className="h-[3px] overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-foreground/45"
+                style={{ width: pct(r.count, total) }}
+              />
+            </span>
+            <span className="tabular text-right text-muted-foreground">
+              {num(r.count)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   )
 }
 
@@ -302,101 +306,75 @@ export function OverviewTab({
   const s = campaign.stats
   if (s.total === 0) {
     return (
-      <Card>
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FileSpreadsheetIcon />
-            </EmptyMedia>
-            <EmptyTitle>Import your leads</EmptyTitle>
-            <EmptyDescription>
-              Upload a CSV with a website column. Company, first name and
-              country columns make messages more personal.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={onImport}>Upload CSV</Button>
-          </EmptyContent>
-        </Empty>
-      </Card>
+      <Empty className="rounded-[10px] surface">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileSpreadsheetIcon />
+          </EmptyMedia>
+          <EmptyTitle>Import your leads</EmptyTitle>
+          <EmptyDescription>
+            Upload a CSV with a website column. Company, first name and country
+            columns make messages more personal.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button onClick={onImport}>Upload CSV</Button>
+        </EmptyContent>
+      </Empty>
     )
   }
+  const hasReasons =
+    !!campaign.skip_reasons?.length || !!campaign.fail_reasons?.length
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <NextStep campaign={campaign} onTab={onTab} onRun={onRun} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Visited"
-          value={`${num(s.processed)} / ${num(s.total)}`}
-          icon={GlobeIcon}
-          sub={`${pct(s.processed, s.total)} of the list`}
-        />
-        <StatCard
-          label="Contact forms"
-          value={num(s.forms_found)}
-          icon={TextCursorInputIcon}
-          sub={`${pct(s.forms_found, s.processed)} of visited sites`}
-        />
-        <StatCard
-          label="Submitted"
-          value={num(s.sent)}
-          icon={SendIcon}
-          accent
-          sub={`${num(s.by_status.sent_unconfirmed)} unconfirmed`}
-        />
-        <StatCard
-          label="Replies"
-          value={num(s.replied)}
-          icon={MessageSquareReplyIcon}
-          sub={
-            s.sent
-              ? `${s.reply_rate}% reply rate`
-              : "Connect your inbox in Settings"
-          }
-        />
-      </div>
+      <Pipeline stats={s} />
       <RunPanel campaign={campaign} onLead={onLead} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>Lead status</CardTitle>
-            <CardAction>
-              <Button variant="ghost" size="sm" onClick={() => onTab("leads")}>
-                Open <ArrowRightIcon data-icon="inline-end" />
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <StackedBar segments={statusSegments(s)} />
-            <ul className="flex flex-col gap-2">
-              {STATUS_ORDER.filter((k) => s.by_status[k] > 0).map((k) => (
-                <li key={k} className="flex items-center gap-2 text-sm">
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      TONE_DOT[LEAD_STATUS[k].tone]
-                    )}
-                  />
-                  <span className="flex-1">{LEAD_STATUS[k].label}</span>
-                  <span className="tabular text-muted-foreground">
-                    {num(s.by_status[k])}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex items-center gap-2 border-t pt-3 text-sm">
-              <MailIcon className="size-4 text-muted-foreground" />
-              <span className="flex-1">Emails collected</span>
-              <span className="tabular font-medium">{num(s.emails)}</span>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <Panel
+          title="Lead status"
+          actions={
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              onClick={() => onTab("leads")}
+            >
+              Open leads <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          }
+          bodyClassName="flex flex-col gap-3"
+        >
+          <StackedBar segments={statusSegments(s)} />
+          <ul className="flex flex-col">
+            {STATUS_ORDER.filter((k) => s.by_status[k] > 0).map((k) => (
+              <li
+                key={k}
+                className="flex items-center gap-2.5 py-1 text-[13px]"
+              >
+                <StatusGlyph
+                  glyph={leadGlyph(k)}
+                  className={TONE_TEXT[LEAD_STATUS[k].tone]}
+                />
+                <span className="flex-1">{LEAD_STATUS[k].label}</span>
+                <span className="tabular text-muted-foreground">
+                  {num(s.by_status[k])}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-2.5 border-t pt-3 text-[13px]">
+            <MailIcon className="size-3.5 text-muted-foreground" />
+            <span className="flex-1">Emails collected</span>
+            <span className="tabular">{num(s.emails)}</span>
+          </div>
+        </Panel>
         <div
           className={cn(
-            "grid gap-4 lg:col-span-2",
+            "grid min-w-0 content-start gap-5",
             !!campaign.skip_reasons?.length &&
               !!campaign.fail_reasons?.length &&
-              "lg:grid-cols-2"
+              "xl:grid-cols-2"
           )}
         >
           <Reasons
@@ -409,16 +387,13 @@ export function OverviewTab({
             reasons={campaign.fail_reasons}
             total={s.by_status.failed}
           />
-          {!campaign.skip_reasons?.length && !campaign.fail_reasons?.length && (
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Skips & failures</CardTitle>
-                <CardDescription>
-                  Nothing skipped or failed yet. Reasons will show up here once
-                  sites are visited.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+          {!hasReasons && (
+            <Panel title="Skips & failures">
+              <p className="text-sm text-muted-foreground">
+                Nothing skipped or failed yet. Reasons show up here once sites
+                are visited.
+              </p>
+            </Panel>
           )}
         </div>
       </div>

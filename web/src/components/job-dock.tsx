@@ -10,7 +10,6 @@ import { Link, useLocation } from "react-router"
 import { LogLine } from "@/components/job-console"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { Spinner } from "@/components/ui/spinner"
 import { useStopJob, useSystem } from "@/hooks/queries"
 import { useJobStream } from "@/hooks/use-job-stream"
 import { duration } from "@/lib/format"
@@ -40,9 +39,9 @@ export function JobDock() {
 
   return (
     <div className="fixed right-4 bottom-4 z-40 w-[min(26rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-3">
-      <div className="rounded-xl bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10">
+      <div className="overflow-hidden rounded-xl border border-border-strong bg-popover text-popover-foreground shadow-float">
         <div className="flex items-center gap-3 px-3.5 pt-3">
-          <Spinner className="text-brand" />
+          <span className="size-2 shrink-0 signal-pulse rounded-full bg-brand" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">
               {JOB_KIND[job.kind]}
@@ -54,7 +53,7 @@ export function JobDock() {
               )}
             </div>
             <div className="tabular text-xs text-muted-foreground">
-              {p ? `${p.done} of ${p.total}` : "Starting"} ·{" "}
+              {p ? `${p.done}/${p.total}` : "Starting"} ·{" "}
               {duration(job.started_at, null)}
             </div>
           </div>
@@ -68,7 +67,7 @@ export function JobDock() {
           </Button>
         </div>
         <div className="px-3.5 pt-2.5">
-          <Progress value={pctDone} className="h-1.5" />
+          <Progress value={pctDone} className="h-[3px]" />
         </div>
         <div className={cn("px-1.5 pt-1.5", !last.length && "hidden")}>
           {last.map((l) => (

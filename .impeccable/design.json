@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T07:16:57.995529+00:00",
+  "title": "Design System: Hit-Sniper",
+  "extensions": {
+    "colorMeta": {
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "oklch(0.75 0.17 52)",
+        "tonalRamp": [
+          "oklch(0.2 0.17 52)",
+          "oklch(0.3 0.17 52)",
+          "oklch(0.42 0.17 52)",
+          "oklch(0.55 0.17 52)",
+          "oklch(0.66 0.17 52)",
+          "oklch(0.75 0.17 52)",
+          "oklch(0.85 0.17 52)",
+          "oklch(0.94 0.17 52)"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Graphite Sheet",
+        "canonical": "oklch(0.163 0.004 264)",
+        "tonalRamp": [
+          "oklch(0.128 0.004 264)",
+          "oklch(0.145 0.004 264)",
+          "oklch(0.163 0.004 264)",
+          "oklch(0.188 0.004 264)",
+          "oklch(0.232 0.004 264)",
+          "oklch(0.42 0.004 264)",
+          "oklch(0.69 0.004 264)",
+          "oklch(0.962 0.004 264)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "canonical": "oklch(0.128 0.004 264)"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Graphite Panel",
+        "canonical": "oklch(0.188 0.004 264)"
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "oklch(0.145 0.004 264)"
+      },
+      "state-done": {
+        "role": "tertiary",
+        "displayName": "Done Green",
+        "canonical": "oklch(0.76 0.14 152)",
+        "tonalRamp": [
+          "oklch(0.2 0.14 152)",
+          "oklch(0.3 0.14 152)",
+          "oklch(0.42 0.14 152)",
+          "oklch(0.55 0.14 152)",
+          "oklch(0.66 0.14 152)",
+          "oklch(0.75 0.14 152)",
+          "oklch(0.85 0.14 152)",
+          "oklch(0.94 0.14 152)"
+        ]
+      },
+      "state-warn": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "oklch(0.84 0.13 85)"
+      },
+      "state-info": {
+        "role": "tertiary",
+        "displayName": "Queue Blue",
+        "canonical": "oklch(0.74 0.11 245)"
+      },
+      "state-email": {
+        "role": "tertiary",
+        "displayName": "Email Violet",
+        "canonical": "oklch(0.75 0.12 300)"
+      },
+      "state-failed": {
+        "role": "tertiary",
+        "displayName": "Failed Red",
+        "canonical": "oklch(0.69 0.18 20)",
+        "tonalRamp": [
+          "oklch(0.2 0.18 20)",
+          "oklch(0.3 0.18 20)",
+          "oklch(0.42 0.18 20)",
+          "oklch(0.55 0.18 20)",
+          "oklch(0.66 0.18 20)",
+          "oklch(0.75 0.18 20)",
+          "oklch(0.85 0.18 20)",
+          "oklch(0.94 0.18 20)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel header strips and dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All UI text at 13px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metric and field labels, chips."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Every number, domain, URL, id and timestamp."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Values in a pipeline metric cell."
+      }
+    },
+    "shadows": [
+      {
+        "name": "edge",
+        "value": "inset 0 1px 0 0 oklch(1 0 0 / 4.5%)",
+        "purpose": "Lit top edge on panels, strips, the sheet, outline buttons."
+      },
+      {
+        "name": "edge-strong",
+        "value": "inset 0 1px 0 0 oklch(1 0 0 / 7%)",
+        "purpose": "Active nav item, selected segment."
+      },
+      {
+        "name": "float",
+        "value": "inset 0 1px 0 0 oklch(1 0 0 / 5%), 0 16px 40px -12px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(0 0 0 / 0.25)",
+        "purpose": "Menus, tooltips, dialogs, command palette, job dock, bulk-action bar. Floating surfaces only."
+      },
+      {
+        "name": "well",
+        "value": "inset 0 1px 1px oklch(0 0 0 / 0.12)",
+        "purpose": "Recessed inputs and segmented tracks."
+      }
+    ],
+    "motion": [
+      {
+        "name": "signal-pulse",
+        "value": "1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "Expanding ring on the live dot; off under reduced motion."
+      },
+      {
+        "name": "signal-sweep",
+        "value": "2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite",
+        "purpose": "Light travelling along a running panel's top rule; off under reduced motion."
+      },
+      {
+        "name": "rise-in",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Floating bulk-action bar entry."
+      },
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Hover, press and focus transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Inverted key; the one main action in a view.",
+      "html": "<button class=\"ds-btn-primary\">Find contacts</button>",
+      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:1px solid transparent;border-radius:6.4px;background:oklch(0.962 0.002 264);color:oklch(0.163 0.004 264);font:500 13px/1 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 0 oklch(1 0 0 / .55),inset 0 -1px 0 oklch(0 0 0 / .14),0 1px 2px oklch(0 0 0 / .25);cursor:pointer;transition:background .15s,transform .15s}.ds-btn-primary:hover{background:oklch(0.962 0.002 264 / .88)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:none;border-color:oklch(0.75 0.17 52);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .3)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions; tinted glass-free fill with a lit edge.",
+      "html": "<button class=\"ds-btn-outline\">Import</button>",
+      "css": ".ds-btn-outline{height:32px;padding:0 12px;border:1px solid oklch(1 0 0 / 9%);border-radius:6.4px;background:oklch(1 0 0 / 3.5%);color:oklch(0.962 0.002 264);font:500 13px/1 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);cursor:pointer;transition:background .15s,border-color .15s}.ds-btn-outline:hover{background:oklch(1 0 0 / 6.5%);border-color:oklch(1 0 0 / 14%)}.ds-btn-outline:focus-visible{outline:none;border-color:oklch(0.75 0.17 52);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .3)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Recessed well; Signal focus and caret.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search domain, company, email…\">",
+      "css": ".ds-input{height:32px;width:280px;padding:0 10px;border:1px solid oklch(1 0 0 / 10%);border-radius:6.4px;background:oklch(0.145 0.004 264);color:oklch(0.962 0.002 264);caret-color:oklch(0.75 0.17 52);font:13px 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 1px oklch(0 0 0 / .12);outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:oklch(0.56 0.006 264)}.ds-input:hover{border-color:oklch(1 0 0 / 12%)}.ds-input:focus-visible{border-color:oklch(0.75 0.17 52 / .7);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .2)}"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "status-tag",
+      "description": "Neutral chip; the glyph carries the state.",
+      "html": "<span class=\"ds-tag\"><svg viewBox=\"0 0 14 14\" width=\"12\" height=\"12\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"oklch(0.76 0.14 152)\"/><path d=\"m4.4 7.2 1.8 1.8 3.4-3.6\" stroke=\"oklch(0.163 0.004 264)\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/></svg>Completed</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 6px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:5px;background:oklch(0.962 0.002 264 / 3%);color:oklch(0.962 0.002 264 / .85);font:500 11px 'Geist Variable',system-ui,sans-serif}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The one container: hairline, lit edge, tinted header strip.",
+      "html": "<section class=\"ds-panel\"><header>Recent runs <span>Last 7</span></header><div class=\"ds-body\">Prepare · Test Campaign</div></section>",
+      "css": ".ds-panel{width:360px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:10px;background:oklch(0.188 0.004 264);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);font:13px/20px 'Geist Variable',system-ui,sans-serif;overflow:hidden}.ds-panel header{display:flex;align-items:baseline;gap:8px;min-height:44px;box-sizing:border-box;padding:12px 16px;border-bottom:1px solid oklch(1 0 0 / 7.5%);background:oklch(0.962 0.002 264 / 1.2%);font-weight:600;letter-spacing:-.01em}.ds-panel header span{font-weight:400;font-size:12px;color:oklch(0.69 0.006 264)}.ds-panel .ds-body{padding:16px}"
+    },
+    {
+      "name": "Live Panel",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "The active leg: Signal rule with a travelling light on the top edge.",
+      "html": "<section class=\"ds-live\"><i></i><span class=\"ds-dot\"></span>Prepare · Test Campaign <b>42/118</b></section>",
+      "css": ".ds-live{position:relative;display:flex;align-items:center;gap:8px;width:360px;padding:12px 16px;border:1px solid oklch(0.75 0.17 52 / .3);border-radius:10px;background:oklch(0.188 0.004 264);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);font:600 13px 'Geist Variable',system-ui,sans-serif;overflow:hidden}.ds-live i{position:absolute;inset:0 0 auto 0;height:1px;background:oklch(0.75 0.17 52 / .45);overflow:hidden}.ds-live i:after{content:'';position:absolute;inset:0 auto 0 0;width:25%;background:linear-gradient(90deg,transparent,oklch(0.75 0.17 52),transparent);animation:ds-sweep 2.4s cubic-bezier(.65,0,.35,1) infinite}@keyframes ds-sweep{from{transform:translateX(-100%)}to{transform:translateX(400%)}}.ds-live b{margin-left:auto;font:400 12px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.69 0.006 264)}.ds-dot{width:8px;height:8px;border-radius:999px;background:oklch(0.75 0.17 52)}@media (prefers-reduced-motion:reduce){.ds-live i:after{animation:none}}"
+    },
+    {
+      "name": "Metric Cell",
+      "kind": "custom",
+      "refersTo": "metric-cell",
+      "description": "One stage of the pipeline strip, with conversion badge and share meter.",
+      "html": "<div class=\"ds-metric\"><span>Visited <i>1.1%</i></span><strong>118</strong><em><u style=\"width:1.5%\"></u></em><small>109 skipped · 0 errors</small></div>",
+      "css": ".ds-metric{display:flex;flex-direction:column;width:190px;padding:14px 16px 16px;background:oklch(0.188 0.004 264);border:1px solid oklch(1 0 0 / 7.5%);border-radius:10px;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);color:oklch(0.69 0.006 264);font:500 12px 'Geist Variable',system-ui,sans-serif}.ds-metric span{display:flex;justify-content:space-between;align-items:center}.ds-metric i{font:normal 10.5px 'Geist Mono Variable',ui-monospace,monospace;padding:1px 4px;border-radius:4px;background:oklch(0.232 0.005 264)}.ds-metric strong{margin-top:8px;font:500 26px/32px 'Geist Mono Variable',ui-monospace,monospace;letter-spacing:-.04em;color:oklch(0.962 0.002 264)}.ds-metric em{display:block;margin-top:10px;height:3px;border-radius:999px;background:oklch(0.232 0.005 264);overflow:hidden}.ds-metric u{display:block;height:100%;border-radius:999px;background:oklch(0.962 0.002 264 / .55)}.ds-metric small{margin-top:8px;font:400 12px 'Geist Variable',system-ui,sans-serif}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Quiet icons; active item gets a tint and a strong lit edge.",
+      "html": "<nav class=\"ds-nav\"><a>Overview</a><a class=\"on\">Campaigns</a><a>Live view <span></span></a><a>Activity</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:1px;width:200px;padding:8px;background:oklch(0.128 0.004 264);border-radius:10px;font:13px 'Geist Variable',system-ui,sans-serif}.ds-nav a{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6.4px;color:oklch(0.79 0.005 264);cursor:pointer}.ds-nav a:hover{background:oklch(1 0 0 / 6%);color:oklch(0.98 0.002 264)}.ds-nav a.on{background:oklch(1 0 0 / 6%);color:oklch(0.98 0.002 264);font-weight:500;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%)}.ds-nav span{margin-left:auto;width:6px;height:6px;border-radius:999px;background:oklch(0.75 0.17 52)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented",
+      "description": "Well track with a lifted selected segment; mono counts.",
+      "html": "<div class=\"ds-seg\"><button class=\"on\">All <i>11,112</i></button><button>Ready <i>4</i></button><button>Sent <i>0</i></button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:8px;background:oklch(0.145 0.004 264);box-shadow:inset 0 1px 1px oklch(0 0 0 / .12)}.ds-seg button{height:28px;padding:0 10px;border:0;border-radius:6.4px;background:transparent;color:oklch(0.69 0.006 264);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:oklch(0.962 0.002 264)}.ds-seg button.on{background:oklch(1 0 0 / 8%);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%),0 1px 2px oklch(0 0 0 / .2)}.ds-seg i{font:normal 11px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.56 0.006 264);margin-left:4px}"
+    },
+    {
+      "name": "Keycap",
+      "kind": "custom",
+      "refersTo": "keycap",
+      "description": "Shortcut hint key.",
+      "html": "<span class=\"ds-keys\"><kbd>⌘</kbd><kbd>K</kbd></span>",
+      "css": ".ds-keys{display:inline-flex;gap:2px}.ds-keys kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:1px solid oklch(1 0 0 / 12%);border-bottom-width:2px;border-radius:4px;background:oklch(0.232 0.005 264);color:oklch(0.69 0.006 264);font:10.5px/1 'Geist Mono Variable',ui-monospace,monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Active Leg",
+    "overview": "Hit-Sniper is an ops console for a fleet of headless browsers working through a lead list. On an orienteering map one leg is drawn in colour, the one you are running now, and the rest of the course stays quiet. The interface works the same way. It is graphite in three layers (ground, sheet, panel), separated by 1px hairlines. Every number, domain, URL and timestamp is set in mono. A single signal orange marks what is running now: the live job, a working browser, the run ticker in the top bar.\n\nThe density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.\n\nThe system rejects the stock SaaS card dashboard: icon + number + label tiles, filled coloured status pills, eyebrow labels above headings, and decorative shadows on in-page surfaces.",
+    "keyCharacteristics": [
+      "Graphite in three tonal layers, with a darker ground behind an inset content sheet",
+      "1px hairlines and a lit top edge instead of drop shadows",
+      "Geist Sans at 13px for the UI, Geist Mono for all data",
+      "Signal orange reserved for live and current work",
+      "State shown by glyph shape first and hue second",
+      "Keyboard first: ⌘K command palette, keycap hints, Review shortcuts"
+    ],
+    "rules": [
+      {
+        "name": "The Active Leg Rule",
+        "body": "Signal orange appears only on what is running or current. Nothing at rest is orange: not the primary button, not tabs, not selected rows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape-First Rule",
+        "body": "State is carried by the glyph's form: dashed ring (pending), ring and dot (ready), half disc (partial), filled check (done), filled cross (failed), struck ring (skipped), ring and square (stopped). Hue is the second channel and never fills a chip.",
+        "section": "colors"
+      },
+      {
+        "name": "The Data Is Mono Rule",
+        "body": "Counts, domains, URLs, ids and clock times are set in mono, and sentences are not. A log line sets its time and domain in mono and its message in sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "Headings carry their own weight. No uppercase tracked labels above headings, and no kicker text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Only-When-Floating Rule",
+        "body": "A drop shadow means the surface sits above the page. In-page panels never get one.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Panel for every new section and MetricStrip for any set of related numbers.",
+      "**Do** set every count, domain, URL, id and clock time in Geist Mono with tabular figures.",
+      "**Do** put state in the glyph (dashed ring, ring and dot, half disc, check, cross, struck ring) and keep chips neutral.",
+      "**Do** reserve Signal orange for what is running now: live dots, the top-edge rule, the run ticker, working browser tiles and focus.",
+      "**Do** show an empty state in the shape of what will fill it, such as 14 day slots or standby browser tiles, with one sentence saying what to do next.",
+      "**Do** offer a keyboard route for high-volume actions and show it with keycaps."
+    ],
+    "donts": [
+      "**Don't** build icon + number + label card grids.",
+      "**Don't** fill status pills with colour.",
+      "**Don't** use eyebrows or uppercase tracked labels.",
+      "**Don't** put drop shadows on in-page panels; only floating surfaces get the Float shadow.",
+      "**Don't** nest a bordered box inside a panel.",
+      "**Don't** use Signal orange on resting UI: primary buttons, tabs, selection or decoration."
+    ]
+  }
+}

@@ -12,7 +12,7 @@ import {
   UploadIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { useNavigate, useParams, useSearchParams } from "react-router"
 
 import { ActivityTab } from "@/components/campaign/activity-tab"
 import { EmailsTab } from "@/components/campaign/emails-tab"
@@ -33,7 +33,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -65,7 +64,7 @@ import {
   useUpdateCampaign,
   type StartJob,
 } from "@/hooks/queries"
-import { num } from "@/lib/format"
+import { ago, num } from "@/lib/format"
 import { JOB_KIND } from "@/lib/status"
 import { NotFoundPage } from "@/pages/not-found"
 
@@ -263,6 +262,9 @@ function CampaignPage() {
   const busyElsewhere = !!job && !runningHere
   const requireApproval = campaign.settings.message.require_approval
   const sendable = requireApproval ? s.approved_ready : s.by_status.ready
+  const toReview = requireApproval
+    ? s.by_status.ready - s.approved_ready
+    : s.by_status.ready
   const run = (body: StartJob) => {
     start.mutate(body)
     if (tab !== "overview" && tab !== "activity") navigate(`/campaigns/${id}`)
@@ -273,12 +275,35 @@ function CampaignPage() {
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link to="/campaigns" className="hover:text-foreground">
-            Campaigns
-          </Link>
-        }
         title={campaign.name}
+        meta={
+          <>
+            <span>
+              <span className="tabular text-foreground">{num(s.total)}</span>{" "}
+              leads
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              {campaign.settings.message.mode === "ai"
+                ? "AI-written messages"
+                : "Template messages"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              {requireApproval
+                ? "Approval before sending"
+                : "Sends without review"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>Updated {ago(campaign.updated_at)}</span>
+            {runningHere && job && (
+              <span className="flex items-center gap-1.5 text-brand">
+                <span className="size-1.5 signal-pulse rounded-full bg-brand" />
+                {JOB_KIND[job.kind]} running
+              </span>
+            )}
+          </>
+        }
         actions={
           <>
             <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -310,9 +335,9 @@ function CampaignPage() {
                     <RadarIcon data-icon="inline-start" />
                     Find contacts
                     {s.by_status.pending > 0 && (
-                      <Badge variant="secondary" className="tabular ml-0.5">
+                      <span className="tabular ml-0.5 text-[11px] text-muted-foreground">
                         {num(s.by_status.pending)}
-                      </Badge>
+                      </span>
                     )}
                   </Button>
                   <DropdownMenu>
@@ -426,33 +451,29 @@ function CampaignPage() {
       />
 
       <Tabs value={tab} onValueChange={(v) => go(v as Tab)} className="min-w-0">
-        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <TabsList variant="line" className="border-b-0">
+        <div className="-mx-4 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--border)] md:-mx-8 md:px-8">
+          <TabsList
+            variant="line"
+            className="h-9 p-0 [&>button]:h-9 [&>button]:after:bottom-0 [&>button]:after:h-0.5"
+          >
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="leads">
-              Leads{" "}
-              <span className="tabular text-xs text-muted-foreground">
+              Leads
+              <span className="tabular text-[11px] text-muted-foreground">
                 {num(s.total)}
               </span>
             </TabsTrigger>
             <TabsTrigger value="review">
               Review
-              {s.by_status.ready > 0 && (
-                <Badge
-                  variant="secondary"
-                  className="tabular h-4.5 px-1.5 text-[11px]"
-                >
-                  {num(
-                    requireApproval
-                      ? s.by_status.ready - s.approved_ready
-                      : s.by_status.ready
-                  )}
-                </Badge>
+              {toReview > 0 && (
+                <span className="tabular rounded-[4px] bg-foreground px-1 text-[10.5px] leading-4 text-background">
+                  {num(toReview)}
+                </span>
               )}
             </TabsTrigger>
             <TabsTrigger value="emails">
-              Emails{" "}
-              <span className="tabular text-xs text-muted-foreground">
+              Emails
+              <span className="tabular text-[11px] text-muted-foreground">
                 {num(s.emails)}
               </span>
             </TabsTrigger>

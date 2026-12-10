@@ -126,7 +126,7 @@ export function ActivityTab({
   onLead: (id: number) => void
 }) {
   const { data, isLoading } = useJobs(campaignId)
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
+  if (isLoading) return <Skeleton className="h-96 w-full rounded-lg" />
   if (!data?.length) {
     return (
       <Card>

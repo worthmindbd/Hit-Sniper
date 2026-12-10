@@ -2,24 +2,27 @@ export function PageHeader({
   title,
   description,
   actions,
-  eyebrow,
+  meta,
 }: {
   title: React.ReactNode
   description?: React.ReactNode
   actions?: React.ReactNode
+  /** A dense line of facts under the title (counts, ids, dates). */
+  meta?: React.ReactNode
+  /** @deprecated breadcrumbs live in the top bar now. */
   eyebrow?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        {eyebrow && (
-          <div className="text-xs font-medium text-muted-foreground">
-            {eyebrow}
-          </div>
-        )}
-        <h1 className="truncate font-heading text-2xl font-semibold tracking-tight">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="truncate text-[22px] leading-8 font-semibold tracking-[-0.025em]">
           {title}
         </h1>
+        {meta && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {meta}
+          </div>
+        )}
         {description && (
           <p className="max-w-2xl text-sm text-muted-foreground">
             {description}

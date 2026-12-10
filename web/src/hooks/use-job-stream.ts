@@ -49,15 +49,34 @@ export function useJobStream(jobId: number | null): StreamState {
           live: job.status === "running",
         })
         if (job.status !== "running") return
+        let lastId = logs.at(-1)?.id ?? 0
+        const addLogs = (entries: LogEntry[]) => {
+          if (!entries.length) return
+          lastId = Math.max(lastId, ...entries.map((l) => l.id))
+          setState((s) => {
+            const seen = new Set(s.logs.map((l) => l.id))
+            const fresh = entries.filter((l) => !seen.has(l.id))
+            if (!fresh.length) return s
+            const merged = [...s.logs, ...fresh].sort((a, b) => a.id - b.id)
+            return { ...s, logs: merged.slice(-3000) }
+          })
+        }
         source = new EventSource(`/api/jobs/${jobId}/events`)
+        // Lines logged before the stream (re)connected aren't sent over it: fetch them once it's open.
+        source.onopen = () => {
+          api
+            .get<Job>(`/jobs/${jobId}?after=${lastId}`)
+            .then((j) => {
+              if (!closed) addLogs(j.logs ?? [])
+            })
+            .catch(() => {})
+        }
         source.onmessage = (ev) => {
           const event = JSON.parse(ev.data)
           if (event.type === "log") {
-            setState((s) =>
-              s.logs.some((l) => l.id === event.id)
-                ? s
-                : { ...s, logs: [...s.logs, event].slice(-3000) }
-            )
+            const { type: _t, ...entry } = event
+            void _t
+            addLogs([entry as LogEntry])
           } else if (event.type === "progress") {
             const { type: _type, ...progress } = event
             void _type

@@ -332,7 +332,7 @@ export function LeadSheet({
               )}
 
               {lead.replied_at && (
-                <div className="flex flex-col gap-2 rounded-xl border border-success/30 bg-success/5 p-4">
+                <div className="flex flex-col gap-2 rounded-lg border border-success/30 bg-success/5 p-4">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <MessageSquareReplyIcon className="size-4 text-success" />
                     Reply from {lead.reply_from || "lead"}
@@ -440,7 +440,7 @@ export function LeadSheet({
               {lead.logs && lead.logs.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <h3 className="text-sm font-medium">History</h3>
-                  <div className="rounded-lg border bg-muted/30 p-1">
+                  <div className="rounded-lg border bg-well p-1">
                     {lead.logs.map((l) => (
                       <LogLine
                         key={l.id}

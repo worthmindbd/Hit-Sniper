@@ -13,7 +13,7 @@ export function StackedBar({
   return (
     <div
       className={cn(
-        "flex h-2.5 w-full overflow-hidden rounded-full bg-muted",
+        "flex h-1.5 w-full gap-px overflow-hidden rounded-[2px] bg-muted",
         className
       )}
     >
@@ -25,7 +25,7 @@ export function StackedBar({
               key={s.key}
               title={`${s.label}: ${s.value}`}
               className={cn(
-                "h-full transition-[width] duration-500 not-last:border-r-2 not-last:border-card",
+                "h-full min-w-[2px] transition-[width] duration-500",
                 TONE_FILL[s.tone]
               )}
               style={{ width: `${(s.value / total) * 100}%` }}

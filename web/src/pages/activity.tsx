@@ -52,7 +52,7 @@ export function ActivityPage() {
         }
       />
       {isLoading ? (
-        <Skeleton className="h-96 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-lg" />
       ) : !data?.length ? (
         <Card>
           <Empty>

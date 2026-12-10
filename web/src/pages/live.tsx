@@ -12,15 +12,9 @@ import { Link } from "react-router"
 
 import { ConcurrencyCard } from "@/components/concurrency-card"
 import { PageHeader } from "@/components/page-header"
+import { SignalRule } from "@/components/panel"
+import { StatusGlyph, type Glyph } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -28,21 +22,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
-import { useLive, useStopJob, useSystem } from "@/hooks/queries"
+import { useLive, useResources, useStopJob, useSystem } from "@/hooks/queries"
 import { useJobStream } from "@/hooks/use-job-stream"
 import { useLiveFrames } from "@/hooks/use-live-frames"
 import type { LiveSlot } from "@/lib/api"
-import { duration, num, shortUrl } from "@/lib/format"
+import { duration, num, pct, shortUrl } from "@/lib/format"
 import { JOB_KIND } from "@/lib/status"
 import { cn } from "@/lib/utils"
 
@@ -55,12 +41,12 @@ function useNow(ms = 1000) {
   return now
 }
 
-const RESULT_TONE: Record<string, string> = {
-  success: "bg-success/90 text-white",
-  warn: "bg-warning/90 text-black",
-  error: "bg-destructive/90 text-white",
-  skip: "bg-foreground/70 text-background",
-  info: "bg-foreground/70 text-background",
+const RESULT_GLYPH: Record<string, { glyph: Glyph; tone: string }> = {
+  success: { glyph: "done", tone: "text-success" },
+  warn: { glyph: "partial", tone: "text-warning" },
+  error: { glyph: "failed", tone: "text-destructive" },
+  skip: { glyph: "skipped", tone: "text-muted-foreground" },
+  info: { glyph: "ready", tone: "text-muted-foreground" },
 }
 
 function Screen({
@@ -86,7 +72,7 @@ function Screen({
           alt={`Browser ${slot.index + 1} screen`}
           className={cn(
             "size-full bg-white object-contain object-top transition-[filter] duration-500",
-            !working && "brightness-[0.55] saturate-50"
+            !working && "brightness-[0.45] saturate-[0.3]"
           )}
         />
       ) : (
@@ -102,20 +88,22 @@ function Screen({
         </div>
       )}
       {!working && slot.result && (
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          <span
-            className={cn(
-              "max-w-[90%] truncate rounded-full px-3 py-1 text-xs font-medium shadow-sm",
-              RESULT_TONE[slot.result_level || "info"]
-            )}
-          >
-            {slot.result}
+        <div className="absolute inset-x-0 bottom-0 p-2">
+          <span className="flex w-fit max-w-full items-center gap-1.5 rounded-[5px] border border-white/10 bg-black/80 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+            <StatusGlyph
+              glyph={RESULT_GLYPH[slot.result_level || "info"].glyph}
+              className={cn(
+                "size-3 [&_.stroke-background]:stroke-black",
+                RESULT_GLYPH[slot.result_level || "info"].tone
+              )}
+            />
+            <span className="truncate">{slot.result}</span>
           </span>
         </div>
       )}
       {(working || slot.stage.startsWith("Pausing")) && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-3 pt-8 pb-2.5 text-white">
-          <Spinner className="size-3.5 shrink-0" />
+        <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3 pt-8 pb-2 text-white">
+          <span className="size-1.5 shrink-0 signal-pulse rounded-full bg-brand" />
           <span
             className={cn(
               "truncate font-medium",
@@ -145,21 +133,20 @@ function BrowserTile({
 }) {
   const working = slot.state === "working"
   return (
-    <Card
+    <div
       className={cn(
-        "gap-0 overflow-hidden py-0 transition-shadow",
-        working && "ring-brand/40"
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[10px] surface",
+        working && "border-brand/30"
       )}
     >
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2">
-        <div className="flex gap-1.5" aria-hidden>
-          <span className="size-2.5 rounded-full bg-foreground/15" />
-          <span className="size-2.5 rounded-full bg-foreground/15" />
-          <span className="size-2.5 rounded-full bg-foreground/15" />
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md bg-background px-2 py-1 text-xs text-muted-foreground ring-1 ring-foreground/10">
-          <LockIcon className="size-3 shrink-0" />
-          <span className="truncate font-mono">
+      {working && <SignalRule />}
+      <div className="flex h-9 items-center gap-2 border-b px-2.5">
+        <span className="tabular shrink-0 rounded-[4px] border px-1 text-[10.5px] leading-4 text-muted-foreground">
+          B{slot.index + 1}
+        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
+          <LockIcon className="size-3 shrink-0 opacity-70" />
+          <span className="truncate font-mono text-[11.5px]">
             {slot.url ? shortUrl(slot.url) : "about:blank"}
           </span>
         </div>
@@ -167,6 +154,7 @@ function BrowserTile({
           variant="ghost"
           size="icon-xs"
           aria-label="Enlarge"
+          className="text-muted-foreground"
           onClick={onExpand}
         >
           <Maximize2Icon />
@@ -180,28 +168,30 @@ function BrowserTile({
       >
         <Screen slot={slot} src={src} />
       </button>
-      <div className="flex items-center gap-2 px-3 py-2.5 text-xs">
-        <span
-          className={cn(
-            "size-2 shrink-0 rounded-full",
-            working ? "animate-pulse bg-brand" : "bg-muted-foreground/40"
-          )}
-        />
-        <span className="font-medium">Browser {slot.index + 1}</span>
-        {slot.domain &&
-          (campaignId && slot.lead_id ? (
+      <div className="flex h-9 items-center gap-2 border-t px-2.5 text-xs">
+        {working ? (
+          <StatusGlyph glyph="live" className="size-1.5" />
+        ) : (
+          <StatusGlyph
+            glyph="ready"
+            className="size-3 text-muted-foreground/60"
+          />
+        )}
+        {slot.domain ? (
+          campaignId && slot.lead_id ? (
             <Link
               to={`/campaigns/${campaignId}/leads`}
-              className="min-w-0 truncate text-muted-foreground hover:text-foreground"
+              className="min-w-0 truncate font-medium hover:underline"
             >
-              · {slot.domain}
+              {slot.domain}
             </Link>
           ) : (
-            <span className="min-w-0 truncate text-muted-foreground">
-              · {slot.domain}
-            </span>
-          ))}
-        <span className="tabular ml-auto shrink-0 text-muted-foreground">
+            <span className="min-w-0 truncate font-medium">{slot.domain}</span>
+          )
+        ) : (
+          <span className="text-muted-foreground">Idle</span>
+        )}
+        <span className="tabular ml-auto shrink-0 text-[11px] text-muted-foreground">
           {working && slot.started_at
             ? duration(
                 new Date(slot.started_at * 1000).toISOString(),
@@ -210,7 +200,7 @@ function BrowserTile({
             : `${num(slot.done)} done`}
         </span>
       </div>
-    </Card>
+    </div>
   )
 }
 
@@ -229,7 +219,7 @@ export function LiveStrip() {
       {slots.slice(0, 8).map((s) => (
         <div
           key={`${live.job_id}-${s.index}`}
-          className="overflow-hidden rounded-lg ring-1 ring-foreground/10 transition hover:ring-brand/50"
+          className="overflow-hidden rounded-md border transition-colors hover:border-foreground/30"
         >
           <Screen
             slot={s}
@@ -243,10 +233,64 @@ export function LiveStrip() {
   )
 }
 
+/** No run: the fleet on standby, one dark screen per browser that will open. */
+function StandbyFleet() {
+  const { data: res } = useResources(false)
+  const n = Math.min(8, Math.max(1, res?.concurrency ?? 4))
+  return (
+    <section className="flex flex-col gap-3" aria-label="Browsers on standby">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] surface px-4 py-3">
+        <StatusGlyph glyph="pending" className="text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium">
+            Nothing running.{" "}
+            <span className="font-normal text-muted-foreground">
+              <span className="tabular text-foreground">{n}</span> browser
+              {n === 1 ? "" : "s"} will open here, each with its own live
+              screen, when you start Find contacts, a dry run or Send.
+            </span>
+          </p>
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/campaigns">
+            <MonitorPlayIcon data-icon="inline-start" />
+            Start from a campaign
+          </Link>
+        </Button>
+      </div>
+      <div className={cn("grid gap-3", gridCols(n))}>
+        {Array.from({ length: n }).map((_, i) => (
+          <div
+            key={i}
+            aria-hidden
+            className="flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-dashed border-border-strong"
+          >
+            <div className="flex h-9 items-center gap-2 border-b border-dashed border-border-strong px-2.5">
+              <span className="tabular rounded-[4px] border px-1 text-[10.5px] leading-4 text-faint">
+                B{i + 1}
+              </span>
+              <span className="font-mono text-[11.5px] text-faint">
+                about:blank
+              </span>
+            </div>
+            <div className="flex aspect-[16/10] items-center justify-center bg-well/60">
+              <AppWindowIcon className="size-5 text-faint/70" />
+            </div>
+            <div className="flex h-9 items-center gap-2 border-t border-dashed border-border-strong px-2.5 text-xs text-faint">
+              <StatusGlyph glyph="pending" className="size-3" />
+              Standby
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function gridCols(n: number) {
   if (n <= 1) return "grid-cols-1 max-w-4xl"
   if (n === 2) return "md:grid-cols-2"
-  if (n === 4) return "md:grid-cols-2 2xl:grid-cols-4"
+  if (n === 4) return "md:grid-cols-2 xl:grid-cols-4"
   if (n <= 6 || n === 9) return "md:grid-cols-2 xl:grid-cols-3"
   return "md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
 }
@@ -278,113 +322,98 @@ export function LivePage() {
     <>
       <PageHeader
         title="Live view"
-        description="Watch every browser as it works — what page it's on and what it's doing right now."
+        meta={
+          <>
+            <span>
+              <span className="tabular text-foreground">{slots.length}</span>{" "}
+              browser{slots.length === 1 ? "" : "s"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              {live?.headless === false
+                ? "Also open as windows on your desktop"
+                : "Headless, streamed from the background"}
+            </span>
+            {!live?.running && slots.length > 0 && (
+              <>
+                <span aria-hidden>·</span>
+                <span>Showing the last run</span>
+              </>
+            )}
+          </>
+        }
+        actions={
+          job && (
+            <>
+              {job.campaign_id && (
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to={`/campaigns/${job.campaign_id}`}>
+                    Open campaign <ExternalLinkIcon data-icon="inline-end" />
+                  </Link>
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={stop.isPending}
+                onClick={() => stop.mutate(job.id)}
+              >
+                <SquareIcon data-icon="inline-start" /> Stop
+              </Button>
+            </>
+          )
+        }
       />
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <Card className={cn(job && "ring-brand/30")}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {job ? (
-                <Spinner className="text-brand" />
-              ) : (
-                <MonitorPlayIcon className="size-4 text-muted-foreground" />
+      {job ? (
+        <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-[10px] border-brand/30 surface px-4 py-3">
+          <SignalRule />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+              <span className="size-2 signal-pulse rounded-full bg-brand" />
+              {JOB_KIND[job.kind]}
+              {job.campaign_name && (
+                <span className="font-normal text-muted-foreground">
+                  {job.campaign_name}
+                </span>
               )}
-              {job ? `${JOB_KIND[job.kind]} running` : "Nothing running"}
-            </CardTitle>
-            <CardDescription>
-              {job ? (
-                <>
-                  {job.campaign_name} · {duration(job.started_at, null)} ·{" "}
-                  {working} of {slots.length} browsers busy
-                </>
-              ) : (
-                "Start “Find contacts”, a dry run or Send in a campaign to watch the browsers here."
-              )}
-            </CardDescription>
-            {job && (
-              <CardAction className="flex gap-2">
-                {job.campaign_id && (
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to={`/campaigns/${job.campaign_id}`}>
-                      Campaign <ExternalLinkIcon data-icon="inline-end" />
-                    </Link>
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={stop.isPending}
-                  onClick={() => stop.mutate(job.id)}
-                >
-                  <SquareIcon data-icon="inline-start" /> Stop
-                </Button>
-              </CardAction>
+            </span>
+            <span className="tabular">{duration(job.started_at, null)}</span>
+            <span className="tabular">
+              <span className="text-foreground">{working}</span>/{slots.length}{" "}
+              busy
+            </span>
+            {p && p.total > 0 && (
+              <span className="tabular ml-auto">
+                <span className="text-foreground">{num(p.done)}</span>/
+                {num(p.total)} sites · {pct(p.done, p.total)}
+              </span>
             )}
-          </CardHeader>
-          {job && p && p.total > 0 && (
-            <CardContent className="flex flex-col gap-2">
-              <Progress value={(p.done / p.total) * 100} className="h-1.5" />
-              <div className="tabular text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {num(p.done)}
-                </span>{" "}
-                of {num(p.total)} sites done
-              </div>
-            </CardContent>
+          </div>
+          {p && p.total > 0 && (
+            <Progress value={(p.done / p.total) * 100} className="h-[3px]" />
           )}
-          {!job && slots.length === 0 && (
-            <CardContent>
-              <Empty className="border-0 p-6">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <MonitorPlayIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>No browsers yet</EmptyTitle>
-                  <EmptyDescription>
-                    Each browser gets its own live screen here while a job runs.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/campaigns">Go to campaigns</Link>
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            </CardContent>
-          )}
-        </Card>
-        <ConcurrencyCard />
-      </div>
+        </div>
+      ) : (
+        slots.length === 0 && <StandbyFleet />
+      )}
 
       {slots.length > 0 && (
-        <>
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-heading text-lg font-semibold tracking-tight">
-              {slots.length} browser{slots.length === 1 ? "" : "s"}
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {!live?.running
-                ? "Showing the last run"
-                : live?.headless
-                  ? "Headless — streamed from the background"
-                  : "Also open as windows on your desktop"}
-            </span>
-          </div>
-          <div className={cn("grid gap-4", gridCols(slots.length))}>
-            {slots.map((s) => (
-              <BrowserTile
-                key={`${jobId}-${s.index}`}
-                slot={s}
-                src={srcFor(s.index)}
-                campaignId={job?.campaign_id ?? null}
-                onExpand={() => setExpanded(s.index)}
-                now={now}
-              />
-            ))}
-          </div>
-        </>
+        <div className={cn("grid gap-3", gridCols(slots.length))}>
+          {slots.map((s) => (
+            <BrowserTile
+              key={`${jobId}-${s.index}`}
+              slot={s}
+              src={srcFor(s.index)}
+              campaignId={job?.campaign_id ?? null}
+              onExpand={() => setExpanded(s.index)}
+              now={now}
+            />
+          ))}
+        </div>
       )}
+
+      <ConcurrencyCard />
 
       <Dialog open={!!big} onOpenChange={(o) => !o && setExpanded(null)}>
         <DialogContent className="gap-3 sm:max-w-6xl">
@@ -396,7 +425,7 @@ export function LivePage() {
                     className={cn(
                       "size-2 rounded-full",
                       big.state === "working"
-                        ? "animate-pulse bg-brand"
+                        ? "signal-pulse bg-brand"
                         : "bg-muted-foreground/40"
                     )}
                   />
@@ -411,7 +440,7 @@ export function LivePage() {
                   {big.url || "about:blank"}
                 </DialogDescription>
               </DialogHeader>
-              <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+              <div className="overflow-hidden rounded-md border">
                 <Screen slot={big} src={srcFor(big.index)} large />
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -423,7 +452,7 @@ export function LivePage() {
                 </span>
               </div>
               {stream.logs.length > 0 && big.domain && (
-                <div className="max-h-32 overflow-y-auto rounded-lg bg-muted/40 p-2 font-mono text-xs">
+                <div className="max-h-32 overflow-y-auto rounded-md border bg-muted/30 p-2 font-mono text-xs">
                   {stream.logs
                     .filter((l) => l.domain === big.domain)
                     .slice(-6)

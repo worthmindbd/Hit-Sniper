@@ -229,7 +229,7 @@ export function LeadsTab({
                 className="gap-1.5 px-2.5"
               >
                 {x.label}
-                <span className="tabular text-xs text-muted-foreground">
+                <span className="tabular text-[11px] text-faint">
                   {num(x.count(campaign))}
                 </span>
               </ToggleGroupItem>
@@ -249,9 +249,12 @@ export function LeadsTab({
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2">
-          <span className="text-sm font-medium">{selected.size} selected</span>
-          <div className="ml-auto flex flex-wrap gap-1.5">
+        <div className="sticky bottom-4 z-20 flex rise-in flex-wrap items-center gap-2 self-center rounded-xl border border-border-strong bg-popover py-1.5 pr-1.5 pl-3.5 shadow-float max-sm:self-stretch">
+          <span className="tabular text-[13px] font-medium">
+            {selected.size} selected
+          </span>
+          <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+          <div className="flex flex-wrap gap-1.5">
             {chosen.some(
               (l) => l.status === "pending" || l.status === "error"
             ) && (
@@ -384,10 +387,10 @@ export function LeadsTab({
                     />
                   </TableCell>
                   <TableCell className="max-w-64">
-                    <div className="truncate font-medium">
+                    <div className="truncate leading-[18px] font-medium">
                       {l.company || l.domain || l.url || "—"}
                     </div>
-                    <div className="truncate font-mono text-xs text-muted-foreground">
+                    <div className="truncate font-mono text-[11.5px] leading-4 tracking-[-0.01em] text-muted-foreground">
                       {l.domain ?? l.url}
                     </div>
                   </TableCell>

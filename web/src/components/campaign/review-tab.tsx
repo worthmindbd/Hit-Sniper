@@ -104,7 +104,7 @@ export function ReviewTab({
     setCurrentId(next)
   }
 
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />
+  if (isLoading) return <Skeleton className="h-96 w-full rounded-lg" />
 
   if (!data?.length) {
     return (
@@ -296,7 +296,8 @@ function ReviewEditor({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (busy) return
+      // A held-down key repeats: don't approve or reject a run of messages unseen.
+      if (busy || e.repeat) return
       const t = e.target as HTMLElement
       if (t.closest("input, textarea, [contenteditable], [role=dialog]")) {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !lead.approved) {

@@ -338,7 +338,7 @@ export function SettingsTab({ campaign }: { campaign: Campaign }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {preview && (
-              <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3.5">
+              <div className="flex flex-col gap-2 rounded-lg border bg-well p-3.5">
                 <div className="text-sm font-medium">{preview.subject}</div>
                 <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
                   {preview.message}

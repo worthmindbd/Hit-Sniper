@@ -58,12 +58,22 @@ export const STATUS_ORDER: LeadStatus[] = [
 
 export const TONE_CLASS: Record<Tone, string> = {
   neutral: "bg-muted text-muted-foreground",
-  brand: "bg-brand/12 text-brand",
-  success: "bg-success/12 text-success",
-  warning: "bg-warning/15 text-warning",
+  brand: "bg-brand/10 text-brand",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/12 text-warning",
   danger: "bg-destructive/10 text-destructive",
-  info: "bg-info/12 text-info",
-  violet: "bg-violet/12 text-violet",
+  info: "bg-info/10 text-info",
+  violet: "bg-violet/10 text-violet",
+}
+
+export const TONE_TEXT: Record<Tone, string> = {
+  neutral: "text-muted-foreground",
+  brand: "text-brand",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-destructive",
+  info: "text-info",
+  violet: "text-violet",
 }
 
 export const TONE_DOT: Record<Tone, string> = {
@@ -77,7 +87,7 @@ export const TONE_DOT: Record<Tone, string> = {
 }
 
 export const TONE_FILL: Record<Tone, string> = {
-  neutral: "bg-muted-foreground/30",
+  neutral: "bg-muted-foreground/35",
   brand: "bg-brand",
   success: "bg-success",
   warning: "bg-warning",

@@ -20,6 +20,7 @@ import { useNavigate, useParams } from "react-router"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
+import { StatusGlyph } from "@/components/status-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -367,15 +368,22 @@ function EnvChoice({
           type="button"
           onClick={() => onChange(o.key)}
           className={cn(
-            "flex flex-col gap-2 rounded-xl border p-4 text-left transition-colors",
+            "relative flex flex-col gap-1.5 rounded-lg border p-4 text-left transition-colors",
             value === o.key
-              ? "border-brand bg-brand/5 ring-1 ring-brand"
-              : "hover:bg-muted/50"
+              ? "border-foreground/50 bg-muted/40"
+              : "hover:bg-muted/40"
           )}
         >
           <div className="flex items-center gap-2 font-medium">
-            <o.icon className={cn("size-4", value === o.key && "text-brand")} />
+            <o.icon className="size-4" />
             {o.title}
+            <StatusGlyph
+              glyph={value === o.key ? "done" : "pending"}
+              className={cn(
+                "ml-auto",
+                value === o.key ? "text-foreground" : "text-muted-foreground/50"
+              )}
+            />
           </div>
           <p className="text-sm text-muted-foreground">{o.text}</p>
         </button>
@@ -460,7 +468,7 @@ export function SettingsPage() {
     return (
       <>
         <PageHeader title="Settings" />
-        <Skeleton className="h-96 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-lg" />
       </>
     )
   }

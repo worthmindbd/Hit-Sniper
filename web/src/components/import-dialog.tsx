@@ -195,7 +195,7 @@ export function ImportDialog({
               if (f) upload(f)
             }}
             className={cn(
-              "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors",
+              "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center transition-colors",
               drag
                 ? "border-brand bg-brand/5"
                 : "border-border hover:border-foreground/25 hover:bg-muted/40"
