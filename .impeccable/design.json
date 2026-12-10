@@ -1,168 +1,508 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T07:16:57.995529+00:00",
+  "generatedAt": "2026-12-10T09:34:24.011313+00:00",
   "title": "Design System: Hit-Sniper",
   "extensions": {
     "colorMeta": {
-      "signal": {
-        "role": "primary",
-        "displayName": "Signal Orange",
-        "canonical": "oklch(0.75 0.17 52)",
-        "tonalRamp": [
-          "oklch(0.2 0.17 52)",
-          "oklch(0.3 0.17 52)",
-          "oklch(0.42 0.17 52)",
-          "oklch(0.55 0.17 52)",
-          "oklch(0.66 0.17 52)",
-          "oklch(0.75 0.17 52)",
-          "oklch(0.85 0.17 52)",
-          "oklch(0.94 0.17 52)"
-        ]
-      },
-      "sheet": {
+      "workspace": {
         "role": "neutral",
-        "displayName": "Graphite Sheet",
-        "canonical": "oklch(0.163 0.004 264)",
+        "displayName": "Cool Workspace",
+        "canonical": "oklch(0.975 0.006 255)",
         "tonalRamp": [
-          "oklch(0.128 0.004 264)",
-          "oklch(0.145 0.004 264)",
-          "oklch(0.163 0.004 264)",
-          "oklch(0.188 0.004 264)",
-          "oklch(0.232 0.004 264)",
-          "oklch(0.42 0.004 264)",
-          "oklch(0.69 0.004 264)",
-          "oklch(0.962 0.004 264)"
+          "oklch(0.2 0.006 255)",
+          "oklch(0.3 0.006 255)",
+          "oklch(0.42 0.006 255)",
+          "oklch(0.55 0.006 255)",
+          "oklch(0.66 0.006 255)",
+          "oklch(0.75 0.006 255)",
+          "oklch(0.85 0.006 255)",
+          "oklch(0.94 0.006 255)"
         ]
-      },
-      "ground": {
-        "role": "neutral",
-        "displayName": "Graphite Ground",
-        "canonical": "oklch(0.128 0.004 264)"
       },
       "panel": {
         "role": "neutral",
-        "displayName": "Graphite Panel",
-        "canonical": "oklch(0.188 0.004 264)"
-      },
-      "well": {
-        "role": "neutral",
-        "displayName": "Well",
-        "canonical": "oklch(0.145 0.004 264)"
-      },
-      "state-done": {
-        "role": "tertiary",
-        "displayName": "Done Green",
-        "canonical": "oklch(0.76 0.14 152)",
+        "displayName": "Panel White",
+        "canonical": "oklch(1 0 0)",
         "tonalRamp": [
-          "oklch(0.2 0.14 152)",
-          "oklch(0.3 0.14 152)",
-          "oklch(0.42 0.14 152)",
-          "oklch(0.55 0.14 152)",
-          "oklch(0.66 0.14 152)",
-          "oklch(0.75 0.14 152)",
-          "oklch(0.85 0.14 152)",
-          "oklch(0.94 0.14 152)"
+          "oklch(0.2 0 0)",
+          "oklch(0.3 0 0)",
+          "oklch(0.42 0 0)",
+          "oklch(0.55 0 0)",
+          "oklch(0.66 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.85 0 0)",
+          "oklch(0.94 0 0)"
         ]
       },
-      "state-warn": {
-        "role": "tertiary",
-        "displayName": "Caution Amber",
-        "canonical": "oklch(0.84 0.13 85)"
-      },
-      "state-info": {
-        "role": "tertiary",
-        "displayName": "Queue Blue",
-        "canonical": "oklch(0.74 0.11 245)"
-      },
-      "state-email": {
-        "role": "tertiary",
-        "displayName": "Email Violet",
-        "canonical": "oklch(0.75 0.12 300)"
-      },
-      "state-failed": {
-        "role": "tertiary",
-        "displayName": "Failed Red",
-        "canonical": "oklch(0.69 0.18 20)",
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink",
+        "canonical": "oklch(0.225 0.035 265)",
         "tonalRamp": [
-          "oklch(0.2 0.18 20)",
-          "oklch(0.3 0.18 20)",
-          "oklch(0.42 0.18 20)",
-          "oklch(0.55 0.18 20)",
-          "oklch(0.66 0.18 20)",
-          "oklch(0.75 0.18 20)",
-          "oklch(0.85 0.18 20)",
-          "oklch(0.94 0.18 20)"
+          "oklch(0.2 0.035 265)",
+          "oklch(0.3 0.035 265)",
+          "oklch(0.42 0.035 265)",
+          "oklch(0.55 0.035 265)",
+          "oklch(0.66 0.035 265)",
+          "oklch(0.75 0.035 265)",
+          "oklch(0.85 0.035 265)",
+          "oklch(0.94 0.035 265)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.5 0.028 260)",
+        "tonalRamp": [
+          "oklch(0.2 0.028 260)",
+          "oklch(0.3 0.028 260)",
+          "oklch(0.42 0.028 260)",
+          "oklch(0.55 0.028 260)",
+          "oklch(0.66 0.028 260)",
+          "oklch(0.75 0.028 260)",
+          "oklch(0.85 0.028 260)",
+          "oklch(0.94 0.028 260)"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "oklch(0.58 0.022 260)",
+        "tonalRamp": [
+          "oklch(0.2 0.022 260)",
+          "oklch(0.3 0.022 260)",
+          "oklch(0.42 0.022 260)",
+          "oklch(0.55 0.022 260)",
+          "oklch(0.66 0.022 260)",
+          "oklch(0.75 0.022 260)",
+          "oklch(0.85 0.022 260)",
+          "oklch(0.94 0.022 260)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.922 0.01 258)",
+        "tonalRamp": [
+          "oklch(0.2 0.01 258)",
+          "oklch(0.3 0.01 258)",
+          "oklch(0.42 0.01 258)",
+          "oklch(0.55 0.01 258)",
+          "oklch(0.66 0.01 258)",
+          "oklch(0.75 0.01 258)",
+          "oklch(0.85 0.01 258)",
+          "oklch(0.94 0.01 258)"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "oklch(0.87 0.014 258)",
+        "tonalRamp": [
+          "oklch(0.2 0.014 258)",
+          "oklch(0.3 0.014 258)",
+          "oklch(0.42 0.014 258)",
+          "oklch(0.55 0.014 258)",
+          "oklch(0.66 0.014 258)",
+          "oklch(0.75 0.014 258)",
+          "oklch(0.85 0.014 258)",
+          "oklch(0.94 0.014 258)"
+        ]
+      },
+      "muted-wash": {
+        "role": "neutral",
+        "displayName": "Muted Wash",
+        "canonical": "oklch(0.962 0.008 255)",
+        "tonalRamp": [
+          "oklch(0.2 0.008 255)",
+          "oklch(0.3 0.008 255)",
+          "oklch(0.42 0.008 255)",
+          "oklch(0.55 0.008 255)",
+          "oklch(0.66 0.008 255)",
+          "oklch(0.75 0.008 255)",
+          "oklch(0.85 0.008 255)",
+          "oklch(0.94 0.008 255)"
+        ]
+      },
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Signal Cobalt",
+        "canonical": "oklch(0.55 0.215 263)",
+        "tonalRamp": [
+          "oklch(0.2 0.215 263)",
+          "oklch(0.3 0.215 263)",
+          "oklch(0.42 0.215 263)",
+          "oklch(0.55 0.215 263)",
+          "oklch(0.66 0.215 263)",
+          "oklch(0.75 0.215 263)",
+          "oklch(0.85 0.215 263)",
+          "oklch(0.94 0.215 263)"
+        ]
+      },
+      "cobalt-ring": {
+        "role": "primary",
+        "displayName": "Focus Cobalt",
+        "canonical": "oklch(0.6 0.2 263)",
+        "tonalRamp": [
+          "oklch(0.2 0.2 263)",
+          "oklch(0.3 0.2 263)",
+          "oklch(0.42 0.2 263)",
+          "oklch(0.55 0.2 263)",
+          "oklch(0.66 0.2 263)",
+          "oklch(0.75 0.2 263)",
+          "oklch(0.85 0.2 263)",
+          "oklch(0.94 0.2 263)"
+        ]
+      },
+      "on-cobalt": {
+        "role": "neutral",
+        "displayName": "On Cobalt",
+        "canonical": "oklch(0.99 0.003 255)",
+        "tonalRamp": [
+          "oklch(0.2 0.003 255)",
+          "oklch(0.3 0.003 255)",
+          "oklch(0.42 0.003 255)",
+          "oklch(0.55 0.003 255)",
+          "oklch(0.66 0.003 255)",
+          "oklch(0.75 0.003 255)",
+          "oklch(0.85 0.003 255)",
+          "oklch(0.94 0.003 255)"
+        ]
+      },
+      "live-green": {
+        "role": "secondary",
+        "displayName": "Live Green",
+        "canonical": "oklch(0.66 0.17 150)",
+        "tonalRamp": [
+          "oklch(0.2 0.17 150)",
+          "oklch(0.3 0.17 150)",
+          "oklch(0.42 0.17 150)",
+          "oklch(0.55 0.17 150)",
+          "oklch(0.66 0.17 150)",
+          "oklch(0.75 0.17 150)",
+          "oklch(0.85 0.17 150)",
+          "oklch(0.94 0.17 150)"
+        ]
+      },
+      "stage-leads": {
+        "role": "tertiary",
+        "displayName": "Stage · Leads",
+        "canonical": "oklch(0.55 0.215 263)",
+        "tonalRamp": [
+          "oklch(0.2 0.215 263)",
+          "oklch(0.3 0.215 263)",
+          "oklch(0.42 0.215 263)",
+          "oklch(0.55 0.215 263)",
+          "oklch(0.66 0.215 263)",
+          "oklch(0.75 0.215 263)",
+          "oklch(0.85 0.215 263)",
+          "oklch(0.94 0.215 263)"
+        ]
+      },
+      "stage-visited": {
+        "role": "tertiary",
+        "displayName": "Stage · Visited",
+        "canonical": "oklch(0.55 0.19 285)",
+        "tonalRamp": [
+          "oklch(0.2 0.19 285)",
+          "oklch(0.3 0.19 285)",
+          "oklch(0.42 0.19 285)",
+          "oklch(0.55 0.19 285)",
+          "oklch(0.66 0.19 285)",
+          "oklch(0.75 0.19 285)",
+          "oklch(0.85 0.19 285)",
+          "oklch(0.94 0.19 285)"
+        ]
+      },
+      "stage-found": {
+        "role": "tertiary",
+        "displayName": "Stage · Forms Found",
+        "canonical": "oklch(0.6 0.12 200)",
+        "tonalRamp": [
+          "oklch(0.2 0.12 200)",
+          "oklch(0.3 0.12 200)",
+          "oklch(0.42 0.12 200)",
+          "oklch(0.55 0.12 200)",
+          "oklch(0.66 0.12 200)",
+          "oklch(0.75 0.12 200)",
+          "oklch(0.85 0.12 200)",
+          "oklch(0.94 0.12 200)"
+        ]
+      },
+      "stage-submitted": {
+        "role": "tertiary",
+        "displayName": "Stage · Submitted",
+        "canonical": "oklch(0.62 0.17 150)",
+        "tonalRamp": [
+          "oklch(0.2 0.17 150)",
+          "oklch(0.3 0.17 150)",
+          "oklch(0.42 0.17 150)",
+          "oklch(0.55 0.17 150)",
+          "oklch(0.66 0.17 150)",
+          "oklch(0.75 0.17 150)",
+          "oklch(0.85 0.17 150)",
+          "oklch(0.94 0.17 150)"
+        ]
+      },
+      "stage-replied": {
+        "role": "tertiary",
+        "displayName": "Stage · Replied",
+        "canonical": "oklch(0.7 0.16 65)",
+        "tonalRamp": [
+          "oklch(0.2 0.16 65)",
+          "oklch(0.3 0.16 65)",
+          "oklch(0.42 0.16 65)",
+          "oklch(0.55 0.16 65)",
+          "oklch(0.66 0.16 65)",
+          "oklch(0.75 0.16 65)",
+          "oklch(0.85 0.16 65)",
+          "oklch(0.94 0.16 65)"
+        ]
+      },
+      "stage-emails": {
+        "role": "tertiary",
+        "displayName": "Stage · Emails",
+        "canonical": "oklch(0.58 0.2 305)",
+        "tonalRamp": [
+          "oklch(0.2 0.2 305)",
+          "oklch(0.3 0.2 305)",
+          "oklch(0.42 0.2 305)",
+          "oklch(0.55 0.2 305)",
+          "oklch(0.66 0.2 305)",
+          "oklch(0.75 0.2 305)",
+          "oklch(0.85 0.2 305)",
+          "oklch(0.94 0.2 305)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "oklch(0.58 0.15 150)",
+        "tonalRamp": [
+          "oklch(0.2 0.15 150)",
+          "oklch(0.3 0.15 150)",
+          "oklch(0.42 0.15 150)",
+          "oklch(0.55 0.15 150)",
+          "oklch(0.66 0.15 150)",
+          "oklch(0.75 0.15 150)",
+          "oklch(0.85 0.15 150)",
+          "oklch(0.94 0.15 150)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Warning",
+        "canonical": "oklch(0.64 0.16 60)",
+        "tonalRamp": [
+          "oklch(0.2 0.16 60)",
+          "oklch(0.3 0.16 60)",
+          "oklch(0.42 0.16 60)",
+          "oklch(0.55 0.16 60)",
+          "oklch(0.66 0.16 60)",
+          "oklch(0.75 0.16 60)",
+          "oklch(0.85 0.16 60)",
+          "oklch(0.94 0.16 60)"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Info",
+        "canonical": "oklch(0.55 0.2 263)",
+        "tonalRamp": [
+          "oklch(0.2 0.2 263)",
+          "oklch(0.3 0.2 263)",
+          "oklch(0.42 0.2 263)",
+          "oklch(0.55 0.2 263)",
+          "oklch(0.66 0.2 263)",
+          "oklch(0.75 0.2 263)",
+          "oklch(0.85 0.2 263)",
+          "oklch(0.94 0.2 263)"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "Violet",
+        "canonical": "oklch(0.55 0.2 300)",
+        "tonalRamp": [
+          "oklch(0.2 0.2 300)",
+          "oklch(0.3 0.2 300)",
+          "oklch(0.42 0.2 300)",
+          "oklch(0.55 0.2 300)",
+          "oklch(0.66 0.2 300)",
+          "oklch(0.75 0.2 300)",
+          "oklch(0.85 0.2 300)",
+          "oklch(0.94 0.2 300)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "oklch(0.58 0.215 25)",
+        "tonalRamp": [
+          "oklch(0.2 0.215 25)",
+          "oklch(0.3 0.215 25)",
+          "oklch(0.42 0.215 25)",
+          "oklch(0.55 0.215 25)",
+          "oklch(0.66 0.215 25)",
+          "oklch(0.75 0.215 25)",
+          "oklch(0.85 0.215 25)",
+          "oklch(0.94 0.215 25)"
+        ]
+      },
+      "night-workspace": {
+        "role": "neutral",
+        "displayName": "Night Workspace",
+        "canonical": "oklch(0.165 0.03 265)",
+        "tonalRamp": [
+          "oklch(0.2 0.03 265)",
+          "oklch(0.3 0.03 265)",
+          "oklch(0.42 0.03 265)",
+          "oklch(0.55 0.03 265)",
+          "oklch(0.66 0.03 265)",
+          "oklch(0.75 0.03 265)",
+          "oklch(0.85 0.03 265)",
+          "oklch(0.94 0.03 265)"
+        ]
+      },
+      "night-panel": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "oklch(0.215 0.035 265)",
+        "tonalRamp": [
+          "oklch(0.2 0.035 265)",
+          "oklch(0.3 0.035 265)",
+          "oklch(0.42 0.035 265)",
+          "oklch(0.55 0.035 265)",
+          "oklch(0.66 0.035 265)",
+          "oklch(0.75 0.035 265)",
+          "oklch(0.85 0.035 265)",
+          "oklch(0.94 0.035 265)"
+        ]
+      },
+      "night-sidebar": {
+        "role": "neutral",
+        "displayName": "Night Sidebar",
+        "canonical": "oklch(0.19 0.032 265)",
+        "tonalRamp": [
+          "oklch(0.2 0.032 265)",
+          "oklch(0.3 0.032 265)",
+          "oklch(0.42 0.032 265)",
+          "oklch(0.55 0.032 265)",
+          "oklch(0.66 0.032 265)",
+          "oklch(0.75 0.032 265)",
+          "oklch(0.85 0.032 265)",
+          "oklch(0.94 0.032 265)"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "oklch(0.95 0.008 255)",
+        "tonalRamp": [
+          "oklch(0.2 0.008 255)",
+          "oklch(0.3 0.008 255)",
+          "oklch(0.42 0.008 255)",
+          "oklch(0.55 0.008 255)",
+          "oklch(0.66 0.008 255)",
+          "oklch(0.75 0.008 255)",
+          "oklch(0.85 0.008 255)",
+          "oklch(0.94 0.008 255)"
+        ]
+      },
+      "night-cobalt": {
+        "role": "primary",
+        "displayName": "Night Cobalt",
+        "canonical": "oklch(0.6 0.2 262)",
+        "tonalRamp": [
+          "oklch(0.2 0.2 262)",
+          "oklch(0.3 0.2 262)",
+          "oklch(0.42 0.2 262)",
+          "oklch(0.55 0.2 262)",
+          "oklch(0.66 0.2 262)",
+          "oklch(0.75 0.2 262)",
+          "oklch(0.85 0.2 262)",
+          "oklch(0.94 0.2 262)"
         ]
       }
     },
     "typographyMeta": {
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Page titles only."
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "One per page, in the page header; 26px on phones."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Panel header strips and dialog titles."
+      "stat-value": {
+        "displayName": "Stat value",
+        "purpose": "The headline count in each stat tile; tabular numerals."
+      },
+      "panel-title": {
+        "displayName": "Panel title",
+        "purpose": "Panel headings, with an optional 18px icon."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All UI text at 13px."
+        "purpose": "Everything else; controls use 13px."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metric and field labels, chips."
+        "purpose": "Table headers, status pills, meta lines; 11px for counts in tabs and badges."
       },
       "data": {
-        "displayName": "Data",
-        "purpose": "Every number, domain, URL, id and timestamp."
-      },
-      "metric": {
-        "displayName": "Metric",
-        "purpose": "Values in a pipeline metric cell."
+        "displayName": "Literal data",
+        "purpose": "Email addresses, URLs, template variables and log lines only."
       }
     },
     "shadows": [
       {
         "name": "edge",
-        "value": "inset 0 1px 0 0 oklch(1 0 0 / 4.5%)",
-        "purpose": "Lit top edge on panels, strips, the sheet, outline buttons."
+        "value": "0 0 0 1px oklch(0.25 0.04 262 / 7%), 0 1px 2px oklch(0.25 0.04 262 / 4%), 0 4px 14px -6px oklch(0.25 0.04 262 / 8%)",
+        "purpose": "Every panel, card and stat tile at rest."
       },
       {
         "name": "edge-strong",
-        "value": "inset 0 1px 0 0 oklch(1 0 0 / 7%)",
-        "purpose": "Active nav item, selected segment."
+        "value": "0 0 0 1px oklch(0.25 0.04 262 / 10%), 0 2px 4px oklch(0.25 0.04 262 / 6%), 0 12px 28px -12px oklch(0.25 0.04 262 / 18%)",
+        "purpose": "Hover on interactive panels."
       },
       {
-        "name": "float",
-        "value": "inset 0 1px 0 0 oklch(1 0 0 / 5%), 0 16px 40px -12px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(0 0 0 / 0.25)",
-        "purpose": "Menus, tooltips, dialogs, command palette, job dock, bulk-action bar. Floating surfaces only."
+        "name": "lift",
+        "value": "0 0 0 1px oklch(0.25 0.04 262 / 8%), 0 20px 48px -14px oklch(0.25 0.04 262 / 26%), 0 4px 12px -4px oklch(0.25 0.04 262 / 10%)",
+        "purpose": "Menus, selects, dialogs, the command palette, the floating selection bar."
       },
       {
-        "name": "well",
-        "value": "inset 0 1px 1px oklch(0 0 0 / 0.12)",
-        "purpose": "Recessed inputs and segmented tracks."
+        "name": "cobalt-glow",
+        "value": "0 6px 16px -8px var(--primary)",
+        "purpose": "Under the active sidebar item and the active campaign tab only."
       }
     ],
     "motion": [
       {
-        "name": "signal-pulse",
-        "value": "1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite",
-        "purpose": "Expanding ring on the live dot; off under reduced motion."
-      },
-      {
-        "name": "signal-sweep",
-        "value": "2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite",
-        "purpose": "Light travelling along a running panel's top rule; off under reduced motion."
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entrances and the live ring."
       },
       {
         "name": "rise-in",
-        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Floating bulk-action bar entry."
+        "value": "420ms ease-out-expo, translateY(8px) and fade",
+        "purpose": "Panels and bars appearing, e.g. the selection bar."
       },
       {
-        "name": "state",
+        "name": "stamp-land",
+        "value": "200ms ease-out-expo, scale(0.92) and fade",
+        "purpose": "A status pill appearing."
+      },
+      {
+        "name": "live-ring",
+        "value": "1.8s ease-out-expo, infinite",
+        "purpose": "The breathing ring on the live dot."
+      },
+      {
+        "name": "signal",
+        "value": "1.6s cubic-bezier(0.65, 0, 0.35, 1), infinite",
+        "purpose": "The sweep across a running panel's top edge."
+      },
+      {
+        "name": "control",
         "value": "150ms",
-        "purpose": "Hover, press and focus transitions."
+        "purpose": "Colour, border and shadow transitions on buttons and fields."
       }
     ],
     "breakpoints": [
@@ -181,6 +521,10 @@
       {
         "name": "xl",
         "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
       }
     ]
   },
@@ -189,136 +533,132 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Inverted key; the one main action in a view.",
-      "html": "<button class=\"ds-btn-primary\">Find contacts</button>",
-      "css": ".ds-btn-primary{height:32px;padding:0 12px;border:1px solid transparent;border-radius:6.4px;background:oklch(0.962 0.002 264);color:oklch(0.163 0.004 264);font:500 13px/1 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 0 oklch(1 0 0 / .55),inset 0 -1px 0 oklch(0 0 0 / .14),0 1px 2px oklch(0 0 0 / .25);cursor:pointer;transition:background .15s,transform .15s}.ds-btn-primary:hover{background:oklch(0.962 0.002 264 / .88)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:none;border-color:oklch(0.75 0.17 52);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .3)}"
+      "description": "The main action on a screen: New campaign, Send, Start sending, Approve & next.",
+      "html": "<button class=\"ds-btn-primary\">New campaign</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;font:500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,box-shadow 150ms,transform 150ms;outline:none;border:1px solid transparent;background:var(--primary, oklch(0.55 0.215 263));color:var(--primary-foreground, oklch(0.99 0.003 255));box-shadow:0 1px 2px oklch(0.4 0.2 263 / 0.25),inset 0 1px 0 oklch(1 0 0 / 0.14);}.ds-btn-primary:hover{background:color-mix(in oklab,var(--primary, oklch(0.55 0.215 263)),black 8%);}.ds-btn-primary:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--ring, oklch(0.6 0.2 263)) 30%,transparent);}.ds-btn-primary:active{transform:translateY(1px);}"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Secondary actions; tinted glass-free fill with a lit edge.",
-      "html": "<button class=\"ds-btn-outline\">Import</button>",
-      "css": ".ds-btn-outline{height:32px;padding:0 12px;border:1px solid oklch(1 0 0 / 9%);border-radius:6.4px;background:oklch(1 0 0 / 3.5%);color:oklch(0.962 0.002 264);font:500 13px/1 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);cursor:pointer;transition:background .15s,border-color .15s}.ds-btn-outline:hover{background:oklch(1 0 0 / 6.5%);border-color:oklch(1 0 0 / 14%)}.ds-btn-outline:focus-visible{outline:none;border-color:oklch(0.75 0.17 52);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .3)}"
+      "description": "Secondary actions beside a primary one: Import, Open settings, Cancel.",
+      "html": "<button class=\"ds-btn-outline\">Open settings</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;font:500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms,border-color 150ms,box-shadow 150ms,transform 150ms;outline:none;border:1px solid var(--border-strong, oklch(0.87 0.014 258));background:var(--card, oklch(1 0 0));color:var(--foreground, oklch(0.225 0.035 265));box-shadow:0 1px 2px oklch(0.25 0.04 262 / 0.05);}.ds-btn-outline:hover{background:var(--muted, oklch(0.962 0.008 255));}.ds-btn-outline:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--ring, oklch(0.6 0.2 263)) 30%,transparent);}.ds-btn-outline:active{transform:translateY(1px);}"
     },
     {
-      "name": "Input",
+      "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Recessed well; Signal focus and caret.",
-      "html": "<input class=\"ds-input\" placeholder=\"Search domain, company, email…\">",
-      "css": ".ds-input{height:32px;width:280px;padding:0 10px;border:1px solid oklch(1 0 0 / 10%);border-radius:6.4px;background:oklch(0.145 0.004 264);color:oklch(0.962 0.002 264);caret-color:oklch(0.75 0.17 52);font:13px 'Geist Variable',system-ui,sans-serif;box-shadow:inset 0 1px 1px oklch(0 0 0 / .12);outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:oklch(0.62 0.006 264)}.ds-input:hover{border-color:oklch(1 0 0 / 12%)}.ds-input:focus-visible{border-color:oklch(0.75 0.17 52 / .7);box-shadow:0 0 0 3px oklch(0.75 0.17 52 / .2)}"
+      "description": "Every text field: 36px, white, hairline, cobalt focus ring and caret.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search domain, company, email…\" />",
+      "css": ".ds-input{height:36px;width:280px;padding:4px 10px;border-radius:12px;border:1px solid var(--input, oklch(0.89 0.012 258));background:var(--card, oklch(1 0 0));color:var(--foreground, oklch(0.225 0.035 265));font:400 13px/20px 'Inter Variable', ui-sans-serif, system-ui, sans-serif;caret-color:var(--primary, oklch(0.55 0.215 263));box-shadow:0 1px 2px oklch(0.25 0.04 262 / 0.04);outline:none;transition:border-color 150ms,box-shadow 150ms;}.ds-input::placeholder{color:var(--faint, oklch(0.58 0.022 260));}.ds-input:hover{border-color:var(--border-strong, oklch(0.87 0.014 258));}.ds-input:focus-visible{border-color:color-mix(in oklab,var(--ring, oklch(0.6 0.2 263)) 70%,transparent);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring, oklch(0.6 0.2 263)) 20%,transparent);}"
     },
     {
-      "name": "Status Tag",
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Sidebar items: 40px rows; the active one is solid cobalt with a soft cobalt glow.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-active\" href=\"#\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>Overview</span></a><a class=\"ds-nav-item\" href=\"#\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg><span>Leads</span></a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:4px;width:216px;padding:8px;background:var(--sidebar, oklch(1 0 0));}.ds-nav-item{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;border-radius:12px;color:var(--sidebar-foreground, oklch(0.33 0.03 262));font:500 13.5px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;text-decoration:none;outline:none;}.ds-nav-item svg{opacity:.7;flex-shrink:0;}.ds-nav-item:hover{background:var(--sidebar-accent, oklch(0.965 0.012 258));color:var(--sidebar-accent-foreground, oklch(0.22 0.035 265));}.ds-nav-item:focus-visible{box-shadow:0 0 0 2px var(--ring, oklch(0.6 0.2 263));}.ds-nav-item.is-active{background:var(--primary, oklch(0.55 0.215 263));color:var(--primary-foreground, oklch(0.99 0.003 255));font-weight:600;box-shadow:0 6px 16px -8px var(--primary, oklch(0.55 0.215 263));}.ds-nav-item.is-active svg{opacity:1;}"
+    },
+    {
+      "name": "Status Pill",
       "kind": "chip",
-      "refersTo": "status-tag",
-      "description": "Neutral chip; the glyph carries the state.",
-      "html": "<span class=\"ds-tag\"><svg viewBox=\"0 0 14 14\" width=\"12\" height=\"12\"><circle cx=\"7\" cy=\"7\" r=\"6\" fill=\"oklch(0.76 0.14 152)\"/><path d=\"m4.4 7.2 1.8 1.8 3.4-3.6\" stroke=\"oklch(0.163 0.004 264)\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/></svg>Completed</span>",
-      "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 6px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:5px;background:oklch(0.962 0.002 264 / 3%);color:oklch(0.962 0.002 264 / .85);font:500 11px 'Geist Variable',system-ui,sans-serif}"
+      "refersTo": "status-pill",
+      "description": "A lead's or job's state: the tone as text on a 12% wash of itself.",
+      "html": "<span class=\"ds-pill\" style=\"color:var(--success, oklch(0.58 0.15 150))\">Sent</span> <span class=\"ds-pill\" style=\"color:var(--info, oklch(0.55 0.2 263))\">Ready</span> <span class=\"ds-pill\" style=\"color:var(--warning, oklch(0.64 0.16 60))\">No confirmation</span> <span class=\"ds-pill\" style=\"color:var(--destructive, oklch(0.58 0.215 25))\">Failed</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;background:color-mix(in oklab,currentColor 12%,transparent);font:550 12px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;white-space:nowrap;}"
     },
     {
       "name": "Panel",
       "kind": "card",
       "refersTo": "panel",
-      "description": "The one container: hairline, lit edge, tinted header strip.",
-      "html": "<section class=\"ds-panel\"><header>Recent runs <span>Last 7</span></header><div class=\"ds-body\">Prepare · Test Campaign</div></section>",
-      "css": ".ds-panel{width:360px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:10px;background:oklch(0.188 0.004 264);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);font:13px/20px 'Geist Variable',system-ui,sans-serif;overflow:hidden}.ds-panel header{display:flex;align-items:baseline;gap:8px;min-height:44px;box-sizing:border-box;padding:12px 16px;border-bottom:1px solid oklch(1 0 0 / 7.5%);background:oklch(0.962 0.002 264 / 1.2%);font-weight:600;letter-spacing:-.01em}.ds-panel header span{font-weight:400;font-size:12px;color:oklch(0.69 0.006 264)}.ds-panel .ds-body{padding:16px}"
+      "description": "Every container: white, ~17px corners, hairline ring and a soft short lift; header row without a divider.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><h2>Recent leads</h2><span>Last touched by a run</span><a href=\"#\">View all</a></header><div class=\"ds-panel-body\">acme.com · Contact form found</div></section>",
+      "css": ".ds-panel{width:420px;border-radius:16.8px;background:var(--card, oklch(1 0 0));color:var(--foreground, oklch(0.225 0.035 265));box-shadow:var(--edge, 0 0 0 1px oklch(0.25 0.04 262 / 7%), 0 1px 2px oklch(0.25 0.04 262 / 4%), 0 4px 14px -6px oklch(0.25 0.04 262 / 8%));overflow:hidden;font:400 13.5px/20px 'Inter Variable', ui-sans-serif, system-ui, sans-serif;}.ds-panel-head{display:flex;align-items:baseline;gap:10px;padding:16px 20px 4px;min-height:56px;box-sizing:border-box;}.ds-panel-head h2{margin:0;font:600 15px/1.3 'Inter Variable', ui-sans-serif, system-ui, sans-serif;letter-spacing:-0.012em;}.ds-panel-head span{font-size:12px;color:var(--muted-foreground, oklch(0.5 0.028 260));flex:1;}.ds-panel-head a{font-size:13px;font-weight:500;color:var(--primary, oklch(0.55 0.215 263));text-decoration:none;}.ds-panel-head a:hover{text-decoration:underline;}.ds-panel-body{padding:12px 20px 20px;}"
     },
     {
-      "name": "Live Panel",
+      "name": "Stat Tile",
       "kind": "custom",
-      "refersTo": "panel",
-      "description": "The active leg: Signal rule with a travelling light on the top edge.",
-      "html": "<section class=\"ds-live\"><i></i><span class=\"ds-dot\"></span>Prepare · Test Campaign <b>42/118</b></section>",
-      "css": ".ds-live{position:relative;display:flex;align-items:center;gap:8px;width:360px;padding:12px 16px;border:1px solid oklch(0.75 0.17 52 / .3);border-radius:10px;background:oklch(0.188 0.004 264);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);font:600 13px 'Geist Variable',system-ui,sans-serif;overflow:hidden}.ds-live i{position:absolute;inset:0 0 auto 0;height:1px;background:oklch(0.75 0.17 52 / .45);overflow:hidden}.ds-live i:after{content:'';position:absolute;inset:0 auto 0 0;width:25%;background:linear-gradient(90deg,transparent,oklch(0.75 0.17 52),transparent);animation:ds-sweep 2.4s cubic-bezier(.65,0,.35,1) infinite}@keyframes ds-sweep{from{transform:translateX(-100%)}to{transform:translateX(400%)}}.ds-live b{margin-left:auto;font:400 12px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.69 0.006 264)}.ds-dot{width:8px;height:8px;border-radius:999px;background:oklch(0.75 0.17 52)}@media (prefers-reduced-motion:reduce){.ds-live i:after{animation:none}}"
+      "refersTo": "stat-tile",
+      "description": "Signature: one pipeline stage per tile, washed in its hue, with icon, count, real trend or note, and progress.",
+      "html": "<div class=\"ds-stat\" style=\"--hue:var(--stage-leads, oklch(0.55 0.215 263))\"><div class=\"ds-stat-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/></svg></div><span class=\"ds-stat-label\">Total campaigns</span><span class=\"ds-stat-value\">12</span><span class=\"ds-stat-trend\">↑ +3 this week</span><div class=\"ds-stat-bar\"><div style=\"width:62%\"></div></div></div>",
+      "css": ".ds-stat{display:flex;flex-direction:column;gap:4px;width:240px;padding:20px;border-radius:16.8px;background:color-mix(in oklab,var(--hue) 7%,var(--card, oklch(1 0 0)));box-shadow:0 0 0 1px color-mix(in oklab,var(--hue) 16%,transparent),0 1px 2px oklch(0.25 0.04 262 / 0.04);color:var(--foreground, oklch(0.225 0.035 265));font-family:'Inter Variable', ui-sans-serif, system-ui, sans-serif;}.ds-stat-icon{color:var(--hue);margin-bottom:8px;}.ds-stat-label{font-size:13px;font-weight:500;opacity:.75;}.ds-stat-value{font-size:28px;line-height:32px;font-weight:700;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;}.ds-stat-trend{font-size:12px;font-weight:600;color:var(--success, oklch(0.58 0.15 150));margin-top:8px;}.ds-stat-bar{height:6px;margin-top:12px;border-radius:999px;overflow:hidden;background:color-mix(in oklab,var(--hue) 14%,transparent);}.ds-stat-bar div{height:100%;border-radius:999px;background:var(--hue);}"
     },
     {
-      "name": "Metric Cell",
+      "name": "Live Dot",
       "kind": "custom",
-      "refersTo": "metric-cell",
-      "description": "One stage of the pipeline strip, with conversion badge and share meter.",
-      "html": "<div class=\"ds-metric\"><span>Visited <i>1.1%</i></span><strong>118</strong><em><u style=\"width:1.5%\"></u></em><small>109 skipped · 0 errors</small></div>",
-      "css": ".ds-metric{display:flex;flex-direction:column;width:190px;padding:14px 16px 16px;background:oklch(0.188 0.004 264);border:1px solid oklch(1 0 0 / 7.5%);border-radius:10px;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 4.5%);color:oklch(0.69 0.006 264);font:500 12px 'Geist Variable',system-ui,sans-serif}.ds-metric span{display:flex;justify-content:space-between;align-items:center}.ds-metric i{font:normal 10.5px 'Geist Mono Variable',ui-monospace,monospace;padding:1px 4px;border-radius:4px;background:oklch(0.232 0.005 264)}.ds-metric strong{margin-top:8px;font:500 26px/32px 'Geist Mono Variable',ui-monospace,monospace;letter-spacing:-.04em;color:oklch(0.962 0.002 264)}.ds-metric em{display:block;margin-top:10px;height:3px;border-radius:999px;background:oklch(0.232 0.005 264);overflow:hidden}.ds-metric u{display:block;height:100%;border-radius:999px;background:oklch(0.962 0.002 264 / .55)}.ds-metric small{margin-top:8px;font:400 12px 'Geist Variable',system-ui,sans-serif}"
-    },
-    {
-      "name": "Sidebar Nav",
-      "kind": "nav",
-      "refersTo": "nav-item",
-      "description": "Quiet icons; active item gets a tint and a strong lit edge.",
-      "html": "<nav class=\"ds-nav\"><a>Overview</a><a class=\"on\">Campaigns</a><a>Live view <span></span></a><a>Activity</a></nav>",
-      "css": ".ds-nav{display:flex;flex-direction:column;gap:1px;width:200px;padding:8px;background:oklch(0.128 0.004 264);border-radius:10px;font:13px 'Geist Variable',system-ui,sans-serif}.ds-nav a{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6.4px;color:oklch(0.79 0.005 264);cursor:pointer}.ds-nav a:hover{background:oklch(1 0 0 / 6%);color:oklch(0.98 0.002 264)}.ds-nav a.on{background:oklch(1 0 0 / 6%);color:oklch(0.98 0.002 264);font-weight:500;box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%)}.ds-nav span{margin-left:auto;width:6px;height:6px;border-radius:999px;background:oklch(0.75 0.17 52)}"
-    },
-    {
-      "name": "Segmented Control",
-      "kind": "custom",
-      "refersTo": "segmented",
-      "description": "Well track with a lifted selected segment; mono counts.",
-      "html": "<div class=\"ds-seg\"><button class=\"on\">All <i>11,112</i></button><button>Ready <i>4</i></button><button>Sent <i>0</i></button></div>",
-      "css": ".ds-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid oklch(1 0 0 / 7.5%);border-radius:8px;background:oklch(0.145 0.004 264);box-shadow:inset 0 1px 1px oklch(0 0 0 / .12)}.ds-seg button{height:28px;padding:0 10px;border:0;border-radius:6.4px;background:transparent;color:oklch(0.69 0.006 264);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:oklch(0.962 0.002 264)}.ds-seg button.on{background:oklch(1 0 0 / 8%);color:oklch(0.962 0.002 264);box-shadow:inset 0 1px 0 0 oklch(1 0 0 / 7%),0 1px 2px oklch(0 0 0 / .2)}.ds-seg i{font:normal 11px 'Geist Mono Variable',ui-monospace,monospace;color:oklch(0.62 0.006 264);margin-left:4px}"
+      "description": "Signature: the only running indicator, a green dot whose ring breathes outward every 1.8s.",
+      "html": "<span class=\"ds-live-row\"><span class=\"ds-live\"></span>Prepare running</span>",
+      "css": ".ds-live-row{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;color:var(--success, oklch(0.58 0.15 150));}.ds-live{position:relative;display:inline-block;width:8px;height:8px;border-radius:999px;background:var(--live, oklch(0.66 0.17 150));animation:ds-live-ring 1.8s cubic-bezier(0.16,1,0.3,1) infinite;}@keyframes ds-live-ring{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--live, oklch(0.66 0.17 150)) 55%,transparent);}80%,100%{box-shadow:0 0 0 6px color-mix(in oklab,var(--live, oklch(0.66 0.17 150)) 0%,transparent);}}@media (prefers-reduced-motion:reduce){.ds-live{animation:none;}}"
     },
     {
       "name": "Keycap",
       "kind": "custom",
-      "refersTo": "keycap",
-      "description": "Shortcut hint key.",
-      "html": "<span class=\"ds-keys\"><kbd>⌘</kbd><kbd>K</kbd></span>",
-      "css": ".ds-keys{display:inline-flex;gap:2px}.ds-keys kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:1px solid oklch(1 0 0 / 12%);border-bottom-width:2px;border-radius:4px;background:oklch(0.232 0.005 264);color:oklch(0.69 0.006 264);font:10.5px/1 'Geist Mono Variable',ui-monospace,monospace}"
+      "description": "Shortcut keys in the search field and the command palette.",
+      "html": "<span class=\"ds-keys\"><kbd class=\"ds-keycap\">Ctrl</kbd><kbd class=\"ds-keycap\">K</kbd></span>",
+      "css": ".ds-keys{display:inline-flex;gap:3px;}.ds-keycap{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:5px;border:1px solid var(--border-strong, oklch(0.87 0.014 258));background:var(--card, oklch(1 0 0));color:var(--muted-foreground, oklch(0.5 0.028 260));font:600 11px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif;}"
     }
   ],
   "narrative": {
-    "northStar": "The Active Leg",
-    "overview": "Hit-Sniper is an ops console for a fleet of headless browsers working through a lead list. On an orienteering map one leg is drawn in colour, the one you are running now, and the rest of the course stays quiet. The interface works the same way. It is graphite in three layers (ground, sheet, panel), separated by 1px hairlines. Every number, domain, URL and timestamp is set in mono. A single signal orange marks what is running now: the live job, a working browser, the run ticker in the top bar.\n\nOn a phone the same system reflows rather than shrinks: tables collapse to stacked rows (name, domain, then status and time on one line), and Review keeps Reject and Approve & next in a sticky bar at the bottom of the screen. The density is set for repeat daily use: 13px body text, 44px panel header strips, tables you can scan, and keyboard routes everywhere (⌘K to jump, A/R/J/K in Review). The pipeline reads as one connected instrument, Leads › Visited › Found › Submitted › Replied, rather than a grid of stat cards. Status is carried first by the shape of a glyph and second by its hue, so it still reads in greyscale.\n\nThe system rejects the stock SaaS card dashboard: icon + number + label tiles, filled coloured status pills, eyebrow labels above headings, and decorative shadows on in-page surfaces.",
+    "northStar": "The Control Room",
+    "overview": "Hit-Sniper is run by an owner or a small team: on a desktop to set up and watch runs, on a phone to check progress and approve messages. The interface is a familiar, well-made operator dashboard that refuses ornament and costume metaphors in favour of fast scanning. It was built to the user's reference mockup (2026-12-10) and replaced the \"prospect card file\" world: a white sidebar with a cobalt active item, a top bar with search, notifications and an avatar, a dashboard of pastel stat tiles, an activity line chart, a campaign status donut, a recent-leads table and live browser thumbnails.\n\nLight (`defaultTheme=\"light\"`, storage key `hs-theme`) is a cool grey workspace holding white panels. Dark is the same room at night: a deep navy workspace, slightly lifted navy panels and the same cobalt. Density is medium-high: 13.5px body text, 36px controls and tight panel headers, so a campaign of tens of thousands of leads stays scannable. Brand lives in precise details (the live dot, the stage hues, the cobalt glow under the active item), not in decoration.",
     "keyCharacteristics": [
-      "Graphite in three tonal layers, with a darker ground behind an inset content sheet",
-      "1px hairlines and a lit top edge instead of drop shadows",
-      "Geist Sans at 13px for the UI, Geist Mono for all data",
-      "Signal orange reserved for live and current work",
-      "State shown by glyph shape first and hue second",
-      "Keyboard first: ⌘K command palette, keycap hints, Review shortcuts"
+      "White panels with a hairline ring and a soft, short lift on a cool grey workspace.",
+      "One cobalt accent for action and selection; green only for work that is running now.",
+      "Six pipeline stage hues, each owning a pastel-washed stat tile.",
+      "Inter everywhere; JetBrains Mono only for literal data.",
+      "Generous, soft corners: ~17px panels, 12px controls."
     ],
     "rules": [
       {
-        "name": "The Active Leg Rule",
-        "body": "Signal orange appears only on what is running or current. A filled, pulsing dot means running; a hollow ring means current (the next pipeline stage, the message under review). The shapes differ so they read apart in a still frame and under reduced motion. Nothing else is orange: not the primary button, not tabs, not row fills.",
+        "name": "The One Accent Rule",
+        "body": "Cobalt means \"act here\" or \"you are here\". If something is neither, it is not cobalt.",
         "section": "colors"
       },
       {
-        "name": "The Shape-First Rule",
-        "body": "State is carried by the glyph's form: dashed ring (pending), ring and dot (ready), half disc (partial), filled check (done), filled cross (failed), struck ring (skipped), ring and square (stopped). Hue is the second channel and never fills a chip.",
+        "name": "The Green Means Running Rule",
+        "body": "Live green appears only while work is running. A finished success is `success`, not live green.",
         "section": "colors"
       },
       {
-        "name": "The Data Is Mono Rule",
-        "body": "Counts, domains, URLs, ids and clock times are set in mono, and sentences are not. A log line sets its time and domain in mono and its message in sans.",
+        "name": "The Oklab Mixing Rule",
+        "body": "Mix colours with `color-mix(in oklab, …)`, never `in oklch`: mixing a hue with white in oklch drags it toward pink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Literal Data Rule",
+        "body": "Monospace marks text the operator could copy and paste somewhere else. It is never decoration.",
         "section": "typography"
       },
       {
-        "name": "The No Eyebrow Rule",
-        "body": "Headings carry their own weight. No uppercase tracked labels above headings, and no kicker text.",
+        "name": "The Tabular Rule",
+        "body": "Every count that can change while you watch uses tabular numerals (`.tabular`), so columns and tickers don't jitter.",
         "section": "typography"
       },
       {
-        "name": "The Float-Only-When-Floating Rule",
-        "body": "A drop shadow means the surface sits above the page. In-page panels never get one.",
+        "name": "The Hairline First Rule",
+        "body": "A panel is defined by its 1px ring; the shadow only says it sits on the workspace. Never use a heavy drop shadow at rest.",
         "section": "elevation"
+      },
+      {
+        "name": "The Nesting Rule",
+        "body": "An element inside a panel has a smaller radius than the panel: controls 12px inside ~17px panels.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "**Do** use Panel for every new section and MetricStrip for any set of related numbers.",
-      "**Do** set every count, domain, URL, id and clock time in Geist Mono with tabular figures.",
-      "**Do** put state in the glyph (dashed ring, ring and dot, half disc, check, cross, struck ring) and keep chips neutral.",
-      "**Do** reserve Signal orange for what is running now (pulsing dot, top-edge rule, run ticker, working browser tiles) and, as a hollow ring, for the current item.",
-      "**Do** show an empty state in the shape of what will fill it, such as 14 day slots or standby browser tiles, with one sentence saying what to do next.",
-      "**Do** offer a keyboard route for high-volume actions and show it with keycaps."
+      "Do show only real numbers. A trend appears only when the data supports it (campaigns created this week, submissions up on last week); otherwise show a plain note.",
+      "Do keep cobalt for action and selection, and live green for running.",
+      "Do keep safety rails visible: the daily-cap meter in the sidebar, setup gaps in the dashboard banner and the notifications menu.",
+      "Do honour `prefers-reduced-motion`: the live ring, pill landing, rise-in and the panel sweep all stop.",
+      "Do use the 0.16, 1, 0.3, 1 ease-out curve for entrances (rise-in 420ms, pill land 200ms) and 150ms colour transitions on controls."
     ],
     "donts": [
-      "**Don't** build icon + number + label card grids.",
-      "**Don't** fill status pills or count chips with colour; pair a state glyph with neutral text instead.",
-      "**Don't** use eyebrows or uppercase tracked labels.",
-      "**Don't** put drop shadows on in-page panels; only floating surfaces get the Float shadow.",
-      "**Don't** nest a bordered box inside a panel.",
-      "**Don't** use Signal orange on resting UI: primary buttons, tabs, row fills or decoration."
+      "Don't use monospace for decoration; only for literal data.",
+      "Don't add gradients outside the chart fill.",
+      "Don't introduce a second accent colour; stage hues live only in washes, icons and progress.",
+      "Don't mix colours in oklch; use oklab."
     ]
   }
 }
