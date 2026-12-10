@@ -84,7 +84,6 @@ SCAN_JS = r"""
     if (submit) submit.setAttribute('data-hs-submit', ci);
     out.push({
       index: ci, fields, password, hasSubmit: !!submit,
-      submitText: submit ? clean(submit.innerText || submit.value) : '',
       action: c.getAttribute('action') || '', role: c.getAttribute('role') || '',
       text: clean(c.innerText).slice(0, 300), visible: shown(c),
     });
@@ -138,7 +137,6 @@ class FormInfo:
     fields: list[dict]
     score: int
     has_submit: bool
-    submit_text: str = ""
 
 
 @dataclass
@@ -183,7 +181,7 @@ async def find_form(page: Page) -> FormInfo | None:
             s = _score(f)
             if s >= 7 and (best is None or s > best.score):
                 best = FormInfo(frame=frame, index=f["index"], fields=f["fields"], score=s,
-                                has_submit=f["hasSubmit"], submit_text=f["submitText"])
+                                has_submit=f["hasSubmit"])
     return best
 
 

@@ -716,11 +716,7 @@ function LiveSessionsPanel() {
 
 /* -------------------------------------------------------- campaign list */
 
-function CampaignsPanel({
-  campaigns,
-}: {
-  campaigns: Dashboard["campaigns"]
-}) {
+function CampaignsPanel({ campaigns }: { campaigns: Dashboard["campaigns"] }) {
   const navigate = useNavigate()
   return (
     <Panel

@@ -140,12 +140,10 @@
   --sidebar-ring: oklch(0.6 0.2 263);
   /* Panels sit on the workspace: a hairline and a soft, short lift. */
   --edge:
-    0 0 0 1px oklch(0.25 0.04 262 / 7%),
-    0 1px 2px oklch(0.25 0.04 262 / 4%),
+    0 0 0 1px oklch(0.25 0.04 262 / 7%), 0 1px 2px oklch(0.25 0.04 262 / 4%),
     0 4px 14px -6px oklch(0.25 0.04 262 / 8%);
   --edge-strong:
-    0 0 0 1px oklch(0.25 0.04 262 / 10%),
-    0 2px 4px oklch(0.25 0.04 262 / 6%),
+    0 0 0 1px oklch(0.25 0.04 262 / 10%), 0 2px 4px oklch(0.25 0.04 262 / 6%),
     0 12px 28px -12px oklch(0.25 0.04 262 / 18%);
   --lift:
     0 0 0 1px oklch(0.25 0.04 262 / 8%),

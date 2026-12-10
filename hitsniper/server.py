@@ -25,7 +25,7 @@ from .jobs import Busy, JobManager
 from .leads import load_leads, preview
 from .paths import WEB_DIST, data_dir, db_path, uploads_dir
 from .reports import KINDS, REASONS, export_csv
-from .settings import CampaignSettings, Columns, Settings, effective, merge, public, readiness
+from .settings import CampaignSettings, Columns, effective, merge, public, readiness
 
 try:
     VERSION = version("hitsniper")
@@ -229,7 +229,7 @@ async def put_settings(request: Request):
     try:
         s = merge(d.get_settings(), await request.json())
     except Exception as e:  # noqa: BLE001 - pydantic validation errors
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     if s.browser.delay_max_seconds < s.browser.delay_min_seconds:
         raise HTTPException(422, "Max delay must be at least the min delay")
     d.save_settings(s)
@@ -350,8 +350,7 @@ async def delete_campaign(cid: int, request: Request):
     if (j := jobs(request).running()) and j.campaign_id == cid:
         raise HTTPException(409, "Stop the running job first")
     d.delete_campaign(cid)
-    from .paths import campaign_dir
-    shutil.rmtree(campaign_dir(cid), ignore_errors=True)
+    shutil.rmtree(data_dir() / "campaigns" / str(cid), ignore_errors=True)
     return {"ok": True}
 
 
@@ -366,7 +365,7 @@ async def upload_csv(cid: int, request: Request, file: UploadFile = File(...)):
     dest = uploads_dir() / f"{upload_id}.csv"
     size = 0
     with dest.open("wb") as fh:
-        while chunk := file.file.read(1024 * 1024):
+        while chunk := await file.read(1024 * 1024):
             size += len(chunk)
             if size > MAX_UPLOAD_BYTES:
                 fh.close()
@@ -377,7 +376,7 @@ async def upload_csv(cid: int, request: Request, file: UploadFile = File(...)):
         info = preview(dest)
     except Exception as e:  # noqa: BLE001
         dest.unlink(missing_ok=True)
-        raise HTTPException(422, f"Couldn't read CSV: {e}")
+        raise HTTPException(422, f"Couldn't read CSV: {e}") from e
     if not info["headers"]:
         dest.unlink(missing_ok=True)
         raise HTTPException(422, "The CSV has no header row")
@@ -399,7 +398,7 @@ async def import_csv(cid: int, body: ImportIn, request: Request):
     try:
         leads, cols = load_leads(path, body.columns)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     result = d.add_leads(cid, leads, cols)
     c["settings"].columns = Columns(**{k: v or "" for k, v in cols.items()})
     d.update_campaign(cid, settings=c["settings"])
@@ -454,11 +453,14 @@ def _web_url(url: str) -> bool:
 @app.patch("/api/leads/{lead_id}")
 async def patch_lead(lead_id: int, body: LeadPatch, request: Request):
     d = db(request)
-    _lead_or_404(d, lead_id)
+    lead = _lead_or_404(d, lead_id)
     fields = body.model_dump(exclude_none=True)
     # The browser opens this address when sending, and the UI links to it: only web pages.
-    if fields.get("contact_url") and not _web_url(fields["contact_url"]):
+    if "contact_url" in fields and not _web_url(fields["contact_url"]):
         raise HTTPException(422, "The contact page must be an http(s):// address")
+    # Same rule as the "approve" action: only a message waiting to be sent can be approved.
+    if fields.get("approved") and lead["status"] not in (S.READY, S.FAILED):
+        raise HTTPException(409, f"A {lead['status'].replace('_', ' ')} lead can't be approved")
     if fields:
         d.update_lead(lead_id, **fields)
     return await get_lead(lead_id, request)
@@ -567,7 +569,7 @@ async def preview_message(cid: int, body: PreviewIn, request: Request):
         try:
             subject, message = await runner.write(lead, lead.get("site_summary", ""))
         except LLMError as e:
-            raise HTTPException(422, str(e))
+            raise HTTPException(422, str(e)) from e
     return {"subject": subject, "message": message, "lead": {"id": lead["id"], "domain": lead["domain"]}, "demo": demo,
             "warnings": warnings}
 
@@ -611,9 +613,9 @@ async def start_job(cid: int, body: JobIn, request: Request):
     try:
         job_id = jobs(request).start(body.kind, cid, body.model_dump(exclude={"kind"}))
     except Busy as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from e
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     return db(request).job(job_id)
 
 
@@ -622,7 +624,7 @@ async def check_replies(request: Request, since_days: int = Query(30, ge=1, le=3
     try:
         job_id = jobs(request).start("check_replies", None, {"since_days": since_days})
     except Busy as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from e
     return db(request).job(job_id)
 
 
@@ -675,7 +677,7 @@ async def job_events(job_id: int, request: Request):
             while True:
                 try:
                     event = await asyncio.wait_for(q.get(), timeout=15)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": ping\n\n"
                     continue
                 if event is None:
@@ -696,15 +698,6 @@ async def live_status(request: Request):
     from .live import hub
     job = jobs(request).running()
     return {**hub.snapshot(), "running": bool(job and job.id == hub.job_id)}
-
-
-@app.get("/api/live/{slot}/frame.jpg")
-async def live_frame(slot: int):
-    from .live import hub
-    s = hub.slot(slot)
-    if not s or not s.frame:
-        raise HTTPException(404, "No frame yet")
-    return Response(s.frame, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/live/frames")

@@ -4,9 +4,10 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from datetime import date, datetime, timedelta, timezone
+from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from .settings import CampaignSettings, Settings
 
@@ -135,14 +136,14 @@ MIGRATIONS: list[str] = [
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def local_midnight_utc(day: date | None = None) -> str:
     """Start of today (or `day`) in this computer's time zone, as a UTC timestamp comparable with stored ones."""
     d = day or datetime.now().astimezone().date()
     start = datetime(d.year, d.month, d.day).astimezone()
-    return start.astimezone(timezone.utc).isoformat(timespec="seconds")
+    return start.astimezone(UTC).isoformat(timespec="seconds")
 
 
 def local_date(ts: str) -> str:
@@ -351,7 +352,7 @@ class DB:
         """A form was submitted to this domain (any campaign, any lead, even since reset or deleted) within `days`."""
         if days <= 0 or not domain:
             return False
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+        cutoff = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="seconds")
         return bool(self.q("SELECT 1 FROM history WHERE kind='send' AND domain=? AND ts>=? LIMIT 1", [domain, cutoff]))
 
     def sent_today(self) -> int:
@@ -485,7 +486,7 @@ class DB:
 
     # ---------------------------------------------------------------- login sessions
     def add_session(self, token_hash: str, pw_hash: str, days: int) -> None:
-        expires = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+        expires = (datetime.now(UTC) + timedelta(days=days)).isoformat(timespec="seconds")
         self.x("DELETE FROM sessions WHERE expires_at<?", [now()])
         self.x("INSERT INTO sessions (token_hash, pw_hash, created_at, expires_at) VALUES (?,?,?,?)",
                [token_hash, pw_hash, now(), expires])

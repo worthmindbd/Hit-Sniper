@@ -199,7 +199,8 @@ def readiness(s: Settings) -> list[dict]:
         {"key": "gemini", "label": "Gemini API key", "ok": bool(e.gemini.api_key),
          "required": False, "hint": "Needed for AI-written messages (template mode works without it)"},
         {"key": "captcha", "label": "Captcha solving",
-         "ok": e.captcha.mode != "2captcha" or bool(e.captcha.api_key) if not cloud else (e.captcha.mode == "2captcha" and bool(e.captcha.api_key)),
+         "ok": (e.captcha.mode == "2captcha" and bool(e.captcha.api_key)) if cloud
+               else (e.captcha.mode != "2captcha" or bool(e.captcha.api_key)),
          "required": cloud,
          "hint": "On a VPS, set captcha mode to 2captcha and add an API key" if cloud else "Optional locally — invisible captchas usually pass on a home connection"},
         {"key": "proxy", "label": "Residential proxy",

@@ -5,7 +5,7 @@ import email
 import html as htmllib
 import imaplib
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parsedate_to_datetime
 
@@ -132,7 +132,7 @@ def _connect(cfg: ImapCfg, timeout: int) -> imaplib.IMAP4:
 
 def fetch_messages(cfg: ImapCfg, since_days: int = 30, limit: int = 1000) -> list[dict]:
     """Blocking IMAP fetch (run in a thread). Returns recent messages with sender, recipients, subject and reply text."""
-    since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime("%d-%b-%Y")
+    since = (datetime.now(UTC) - timedelta(days=since_days)).strftime("%d-%b-%Y")
     conn = _connect(cfg, 30)
     try:
         conn.login(cfg.username, cfg.password)
@@ -153,9 +153,9 @@ def fetch_messages(cfg: ImapCfg, since_days: int = 30, limit: int = 1000) -> lis
                                           msg.get_all("delivered-to", []) + msg.get_all("x-original-to", []))
                 sender = getaddresses(msg.get_all("from", []))
                 try:
-                    date = parsedate_to_datetime(msg.get("date")).astimezone(timezone.utc).isoformat(timespec="seconds")
+                    date = parsedate_to_datetime(msg.get("date")).astimezone(UTC).isoformat(timespec="seconds")
                 except Exception:  # noqa: BLE001
-                    date = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    date = datetime.now(UTC).isoformat(timespec="seconds")
                 frm = (sender[0][1] if sender else "").lower()
                 subject = _dec(msg.get("subject"))
                 text = reply_text(_body_text(msg))[:2000]

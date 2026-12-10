@@ -100,7 +100,7 @@ export function Metric({
       <div className="flex items-start justify-between gap-2">
         <Icon className="size-6 text-(--hue)" strokeWidth={2.1} />
         {current ? (
-          <span className="stamp stamp-land h-5 px-1.5 text-[11px] text-(--hue)">
+          <span className="stamp h-5 stamp-land px-1.5 text-[11px] text-(--hue)">
             Next
           </span>
         ) : rate ? (
@@ -127,9 +127,7 @@ export function Metric({
               {trend}
             </span>
           )}
-          {sub && (
-            <span className="truncate text-muted-foreground">{sub}</span>
-          )}
+          {sub && <span className="truncate text-muted-foreground">{sub}</span>}
         </div>
       )}
       {share !== undefined && (

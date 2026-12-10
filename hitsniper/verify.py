@@ -40,5 +40,5 @@ async def domain_accepts_mail(domain: str) -> bool | None:
 async def verify_emails(emails: list[dict]) -> list[dict]:
     """Adds 'valid' (True/False/None) to each {"email": ...} dict."""
     domains = sorted({e["email"].split("@")[1] for e in emails})
-    results = dict(zip(domains, await asyncio.gather(*(domain_accepts_mail(d) for d in domains))))
+    results = dict(zip(domains, await asyncio.gather(*(domain_accepts_mail(d) for d in domains)), strict=True))
     return [{**e, "valid": results[e["email"].split("@")[1]]} for e in emails]

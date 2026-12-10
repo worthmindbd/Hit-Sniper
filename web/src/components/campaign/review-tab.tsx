@@ -80,19 +80,27 @@ export function ReviewTab({
   async function approve(subject: string, message: string) {
     if (!current) return
     const next = nextId()
-    await update.mutateAsync({
-      id: current.id,
-      subject,
-      message,
-      approved: true,
-    })
+    try {
+      await update.mutateAsync({
+        id: current.id,
+        subject,
+        message,
+        approved: true,
+      })
+    } catch {
+      return // the mutation's onError already showed why
+    }
     setCurrentId(showApproved ? (leads[index + 1]?.id ?? current.id) : next)
   }
   async function reject() {
     if (!current) return
     const next = nextId()
     const rejected = current.id
-    await action.mutateAsync({ id: rejected, action: "reject" })
+    try {
+      await action.mutateAsync({ id: rejected, action: "reject" })
+    } catch {
+      return // the mutation's onError already showed why
+    }
     toast("Rejected", {
       description: current.domain ?? undefined,
       action: {
@@ -101,7 +109,8 @@ export function ReviewTab({
         onClick: () =>
           action
             .mutateAsync({ id: rejected, action: "retry" })
-            .then(() => setCurrentId(rejected)),
+            .then(() => setCurrentId(rejected))
+            .catch(() => {}),
       },
     })
     setCurrentId(next)

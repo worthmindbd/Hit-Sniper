@@ -30,7 +30,7 @@ class Job:
 
 
 class JobReporter:
-    def __init__(self, manager: "JobManager", job: Job):
+    def __init__(self, manager: JobManager, job: Job):
         self.m, self.job = manager, job
 
     def log(self, level: str, message: str, lead: dict | None = None) -> None:

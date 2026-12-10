@@ -14,7 +14,7 @@ from playwright.async_api import Page
 
 from . import db as S
 from .browser import BrowserPool, pause
-from .captcha import CaptchaError, TwoCaptcha, detect, inject, needs_human, wait_for_manual
+from .captcha import TwoCaptcha, detect, inject, needs_human, wait_for_manual
 from .db import DB
 from .discovery import guess_paths, load, mentions_no_solicitation, open_site, rank_links, scan_page, summarize
 from .forms import build_plan, fill, find_form, submit_and_verify
@@ -22,8 +22,8 @@ from .live import LiveHub
 from .llm import Gemini, LLMError
 from .paths import screenshots_dir
 from .replies import PLUS_TAG, fetch_messages, is_opt_out, own_address
-from .settings import CampaignSettings, Sender, Settings, effective
 from .reports import REASONS
+from .settings import CampaignSettings, Sender, Settings, effective
 from .verify import verify_emails
 
 SPINTAX = re.compile(r"\[\[([^\[\]]+)\]\]")
@@ -136,7 +136,7 @@ class Runner:
         """A pause that ends early when the job is stopped."""
         try:
             await asyncio.wait_for(self._stopped.wait(), seconds)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             pass
 
     @property
@@ -238,7 +238,7 @@ class Runner:
     async def prepare(self, limit: int | None = None, retry: bool = False, lead_ids: list[int] | None = None) -> None:
         assert self.campaign
         if self.cs.message.mode == "ai":
-            self.gemini  # fail fast if no key
+            _ = self.gemini  # fail fast if no key
         # Picked leads: only ones not visited yet or that crashed. Never re-prepare a sent lead (it would become
         # "ready" again and could be submitted twice); "Reset and visit again" is the explicit way to do that.
         statuses = [S.PENDING, S.ERROR] if (lead_ids is not None or retry) else [S.PENDING]

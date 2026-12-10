@@ -41,10 +41,15 @@ export function NewCampaignDialog({ trigger }: { trigger?: React.ReactNode }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    const c = await create.mutateAsync({
-      name,
-      copy_from: copyFrom === "none" ? null : Number(copyFrom),
-    })
+    let c
+    try {
+      c = await create.mutateAsync({
+        name,
+        copy_from: copyFrom === "none" ? null : Number(copyFrom),
+      })
+    } catch {
+      return // the mutation's onError already showed why
+    }
     setOpen(false)
     setName("")
     navigate(`/campaigns/${c.id}?import=1`)

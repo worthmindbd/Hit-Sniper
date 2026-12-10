@@ -3,6 +3,7 @@ link tagging, templates, and the web server's request checks."""
 import email
 import importlib
 import sqlite3
+from datetime import UTC
 from pathlib import Path
 
 import pytest
@@ -256,10 +257,10 @@ async def test_empty_lead_ids_targets_nothing(db):
 
 
 async def test_check_replies_ignores_uncontacted_and_old_mail(db, monkeypatch):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     cid = campaign(db, "ready.com", "failed.com", "sent.com")
     ready, failed, sent = db.leads(cid)
-    now_dt = datetime.now(timezone.utc)
+    now_dt = datetime.now(UTC)
     sent_ts = now_dt.isoformat(timespec="seconds")
     old_ts = (now_dt - timedelta(days=5)).isoformat(timespec="seconds")
     db.update_lead(ready["id"], status=S.READY)
@@ -345,9 +346,13 @@ def test_api_rejects_bad_job_params_and_contact_urls(server):
         d = server.DB(server.db_path())
         d.add_leads(cid, [Lead(row_num=2, data={}, url="https://a.com", domain="a.com")], NO_COLS)
         lid = d.leads(cid)[0]["id"]
-        for bad in ("javascript:alert(1)", "file:///etc/passwd", "a.com"):
+        for bad in ("javascript:alert(1)", "file:///etc/passwd", "a.com", ""):
             assert c.patch(f"/api/leads/{lid}", json={"contact_url": bad}).status_code == 422, bad
         assert c.patch(f"/api/leads/{lid}", json={"contact_url": "https://a.com/contact"}).status_code == 200
+        # Only a message waiting to be sent can be approved (same rule as the "approve" action).
+        assert c.patch(f"/api/leads/{lid}", json={"approved": True}).status_code == 409   # still pending
+        d.update_lead(lid, status=S.READY, has_form=True)
+        assert c.patch(f"/api/leads/{lid}", json={"approved": True}).json()["approved"] is True
 
 
 def test_reply_body_with_unknown_charset():

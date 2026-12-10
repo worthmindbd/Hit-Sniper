@@ -65,7 +65,11 @@ export function Panel({
         </header>
       )}
       <div
-        className={cn(!flush && "px-5 pt-3 pb-5", "min-w-0 flex-1", bodyClassName)}
+        className={cn(
+          !flush && "px-5 pt-3 pb-5",
+          "min-w-0 flex-1",
+          bodyClassName
+        )}
       >
         {children}
       </div>

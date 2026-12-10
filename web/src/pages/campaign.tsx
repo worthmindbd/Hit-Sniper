@@ -540,8 +540,9 @@ function CampaignPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{campaign.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes its {num(s.total)} leads, messages,
-              screenshots and history. Export the CSVs first if you need them.
+              This permanently removes its {num(s.total)} leads, messages and
+              screenshots. Export the CSVs first if you need them. Its send
+              record is kept, so the daily cap and domain cooldown still apply.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

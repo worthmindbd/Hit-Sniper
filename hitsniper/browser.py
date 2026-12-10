@@ -24,7 +24,7 @@ class BrowserPool:
         self._browser: Browser | None = None
         self.user_agent = ""
 
-    async def __aenter__(self) -> "BrowserPool":
+    async def __aenter__(self) -> BrowserPool:
         self._pw = await async_playwright().start()
         try:
             self._browser = await self._pw.chromium.launch(

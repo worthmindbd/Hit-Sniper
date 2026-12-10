@@ -43,7 +43,7 @@ def test_csv_detection(tmp_path: Path):
     f.write_text("Company Name;Web Site;First Name\nAcme;acme.com;Jo\nBeta;;\n")
     p = preview(f)
     assert p["detected"]["website"] == "Web Site" and p["detected"]["company"] == "Company Name"
-    leads, cols = load_leads(f, Columns())
+    leads, _ = load_leads(f, Columns())
     assert [l.domain for l in leads] == ["acme.com", None]
 
 

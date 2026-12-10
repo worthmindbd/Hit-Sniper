@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import { StatusGlyph } from "@/components/status-badge"
@@ -1191,7 +1190,8 @@ export function SettingsPage() {
               <Button
                 disabled={!dirty || save.isPending}
                 onClick={() =>
-                  saveSection().catch(() => toast.error("Not saved"))
+                  // useSaveSettings already shows the error toast
+                  saveSection().catch(() => {})
                 }
               >
                 {save.isPending ? (

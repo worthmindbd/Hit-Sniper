@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import time
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from playwright.async_api import Page
 
@@ -25,19 +25,11 @@ class Slot:
     done: int = 0                # sites this browser has finished in the current job
     frame_b64: str | None = None   # JPEG, base64 (as Chromium sends it)
     frame_id: int = 0
-    changed: asyncio.Event = field(default_factory=asyncio.Event)
-    on_change: object = None       # hub callback
+    on_change: Callable[[], None] | None = None   # hub callback: wakes the frame streams
     _cdp: object | None = None
 
-    @property
-    def frame(self) -> bytes | None:
-        return base64.b64decode(self.frame_b64) if self.frame_b64 else None
-
     def notify(self) -> None:
-        """Wake every viewer waiting on this slot (broadcast: swap in a fresh event, set the old one)."""
-        old, self.changed = self.changed, asyncio.Event()
-        old.set()
-        if callable(self.on_change):
+        if self.on_change is not None:
             self.on_change()
 
     def public(self) -> dict:
@@ -60,12 +52,10 @@ class LiveHub:
         old.set()
 
     def reset(self, count: int, job_id: int | None, headless: bool) -> None:
-        for s in self.slots:
-            s.notify()  # wake streams so they notice the new job
         self.slots = [Slot(index=i, on_change=self._poke) for i in range(count)]
-        self._poke()
         self.job_id = job_id
         self.headless = headless
+        self._poke()  # wake streams so they notice the new job
 
     def slot(self, i: int | None) -> Slot | None:
         return self.slots[i] if i is not None and 0 <= i < len(self.slots) else None
@@ -99,7 +89,9 @@ class LiveHub:
             s.frame_id += 1
             s.notify()
             if s._cdp is cdp:
-                asyncio.ensure_future(_ack(cdp, params["sessionId"]))
+                task = asyncio.ensure_future(_ack(cdp, params["sessionId"]))
+                _pending_acks.add(task)  # the loop keeps only weak references to tasks
+                task.add_done_callback(_pending_acks.discard)
 
         def on_nav(frame) -> None:
             if frame == page.main_frame:
@@ -122,8 +114,11 @@ class LiveHub:
         try:
             await asyncio.wait_for(self.any_change.wait(), timeout)
             return True
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False
+
+
+_pending_acks: set[asyncio.Task] = set()
 
 
 async def _ack(cdp, session_id: int) -> None:

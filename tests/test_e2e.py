@@ -1,5 +1,5 @@
 """End-to-end against the local fake sites: prepare -> approve -> send, captcha detection, reply matching, API."""
-import asyncio
+import base64
 import json
 
 import pytest
@@ -57,7 +57,7 @@ async def test_prepare_and_send(site, db):
     # live view: one slot per concurrent browser, screens captured, every lead accounted for
     assert len(hub.slots) == 3 and all(s.state == "idle" for s in hub.slots)
     assert sum(s.done for s in hub.slots) == 5  # 6 rows, one duplicate skipped at import
-    assert any(s.frame and s.frame[:2] == b"\xff\xd8" for s in hub.slots)  # real JPEG frames
+    assert any(s.frame_b64 and base64.b64decode(s.frame_b64)[:2] == b"\xff\xd8" for s in hub.slots)  # real JPEGs
 
     by_company = {l["company"]: l for l in db.leads(cid)}
     assert by_company["Bright Plumbing"]["status"] == S.READY

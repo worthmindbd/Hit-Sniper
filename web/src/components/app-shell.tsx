@@ -303,7 +303,7 @@ function CollapsedStatus() {
         <Link
           to="/settings"
           aria-label="System status"
-          className="mx-auto hidden size-10 items-center justify-center rounded-lg hover:bg-sidebar-accent group-data-[collapsible=icon]:flex"
+          className="mx-auto hidden size-10 items-center justify-center rounded-lg group-data-[collapsible=icon]:flex hover:bg-sidebar-accent"
         >
           <span
             className={cn(
@@ -539,7 +539,7 @@ function AccountMenu() {
         <button
           type="button"
           aria-label="Account and theme"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_4px_12px_-4px_var(--primary)] transition-transform outline-offset-2 hover:scale-[1.04]"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_4px_12px_-4px_var(--primary)] outline-offset-2 transition-transform hover:scale-[1.04]"
         >
           {initials}
         </button>
