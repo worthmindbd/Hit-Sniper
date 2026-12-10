@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { SendConfirm } from "@/components/send-confirm"
 import { StatusBadge, StatusLabel } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -166,6 +167,7 @@ export function LeadsTab({
     scope: string
     ids: Set<number>
   }>({ scope: "", ids: new Set() })
+  const [sendOpen, setSendOpen] = useState(false)
   const { data: sys } = useSystem()
   const { bulk } = useLeadMutations()
 
@@ -199,6 +201,14 @@ export function LeadsTab({
   const ids = [...selected]
   const chosen = items.filter((l) => selected.has(l.id))
   const busy = !!sys?.job
+  // What a send of the selection submits: ready or failed leads, approved ones when approval is on.
+  const requireApproval = campaign.settings.message.require_approval
+  const sendableChosen = chosen.filter(
+    (l) => l.status === "ready" || l.status === "failed"
+  )
+  const unapproved = requireApproval
+    ? sendableChosen.filter((l) => !l.approved).length
+    : 0
 
   const doBulk = (action: string) =>
     bulk.mutate(
@@ -286,14 +296,12 @@ export function LeadsTab({
                 </Button>
               </>
             )}
-            {chosen.some(
-              (l) => l.status === "ready" || l.status === "failed"
-            ) && (
+            {sendableChosen.length > 0 && (
               <Button
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                onClick={() => onRun({ kind: "send", lead_ids: ids })}
+                onClick={() => setSendOpen(true)}
               >
                 <SendIcon data-icon="inline-start" /> Send now
               </Button>
@@ -463,6 +471,13 @@ export function LeadsTab({
           </div>
         </div>
       )}
+      <SendConfirm
+        open={sendOpen}
+        onOpenChange={setSendOpen}
+        count={sendableChosen.length - unapproved}
+        unapproved={unapproved}
+        onConfirm={() => onRun({ kind: "send", lead_ids: ids })}
+      />
     </div>
   )
 }

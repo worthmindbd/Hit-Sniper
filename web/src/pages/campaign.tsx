@@ -24,6 +24,7 @@ import { SettingsTab } from "@/components/campaign/settings-tab"
 import { ImportDialog } from "@/components/import-dialog"
 import { LeadSheet } from "@/components/lead-sheet"
 import { PageHeader } from "@/components/page-header"
+import { SendConfirm } from "@/components/send-confirm"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,7 +59,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   useCampaign,
   useDeleteCampaign,
-  useSettings,
   useStartJob,
   useStopJob,
   useSystem,
@@ -78,76 +78,6 @@ const TABS = [
   "settings",
 ] as const
 type Tab = (typeof TABS)[number]
-
-function SendConfirm({
-  open,
-  onOpenChange,
-  count,
-  onConfirm,
-}: {
-  open: boolean
-  onOpenChange: (o: boolean) => void
-  count: number
-  onConfirm: () => void
-}) {
-  const { data: settings } = useSettings()
-  const { data: sys } = useSystem()
-  const left = sys ? Math.max(0, sys.daily_cap - sys.sent_today) : 0
-  const willSend = Math.min(
-    count,
-    left,
-    settings?.limits.max_submissions_per_run ?? count
-  )
-  const captcha = settings?.captcha.mode
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Submit {num(willSend)} contact form{willSend === 1 ? "" : "s"}?
-          </AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="flex flex-col gap-2">
-              <p>
-                Hit-Sniper will open each contact page, fill in your details and
-                message, and press send. This can't be undone.
-              </p>
-              <ul className="list-disc pl-5 text-sm">
-                {willSend < count && (
-                  <li>
-                    {num(count)} approved — limited to {num(willSend)} by your
-                    daily cap ({sys?.sent_today}/{sys?.daily_cap} used) or
-                    per-run limit.
-                  </li>
-                )}
-                <li>
-                  Waits {settings?.browser.delay_min_seconds}–
-                  {settings?.browser.delay_max_seconds}s between submissions.
-                </li>
-                <li>
-                  Captcha:{" "}
-                  {captcha === "2captcha"
-                    ? "solved by 2captcha"
-                    : captcha === "manual"
-                      ? "you'll solve visible ones in the browser window"
-                      : "invisible ones run on their own; sites with a visible captcha will fail"}
-                  .
-                </li>
-              </ul>
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction disabled={willSend === 0} onClick={onConfirm}>
-            <SendIcon data-icon="inline-start" />
-            Start sending
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
 
 function RenameDialog({
   open,
