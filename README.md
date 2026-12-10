@@ -96,6 +96,7 @@ uv run hitsniper export -C "My campaign" --out ./exports
 ## Development
 
 ```bash
+./dev.sh                              # both servers below in one terminal; rerun to restart, Ctrl-C to stop
 uv run hitsniper ui --reload          # API on :8000, auto-reloads Python
 cd web && npm run dev                 # UI on :5173 with hot reload (proxies /api to :8000)
 uv run pytest                         # backend tests (uses fake sites in tests/site)
