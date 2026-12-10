@@ -58,6 +58,8 @@ Pick one in **Settings → Environment**. The dashboard checklist adapts to your
 
 Without a password, the UI only answers to `localhost` / `127.0.0.1`, so a website you visit can't reach it. To open it under another name, list that name in `HITSNIPER_ALLOWED_HOSTS`. Either way, requests that change something are refused if they come from another site. After 5 wrong passwords, logins from that address are paused for 15 minutes.
 
+**Behind a reverse proxy** (nginx, Caddy, a load balancer), every request reaches Hit-Sniper from the proxy's address. A proxy on the same machine is trusted automatically, so the visitor's own address is used. For a proxy anywhere else, for example in another Docker container, list its address in `HITSNIPER_TRUSTED_PROXIES` (comma-separated IPs or ranges such as `172.16.0.0/12`). Otherwise all visitors share one login limit, and someone else's wrong guesses can lock you out. Hit-Sniper logs a warning when it sees an untrusted proxy. Only list addresses you control: a trusted address can claim to be any visitor.
+
 Proxy username templates support `{session}` (one sticky IP per lead) and `{country}` (taken from the lead's country column).
 
 ## Reply tracking

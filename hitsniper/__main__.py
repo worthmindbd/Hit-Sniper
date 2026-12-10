@@ -56,7 +56,9 @@ def ui(host: str = typer.Option("127.0.0.1", help="Use 0.0.0.0 on a VPS (require
                       "Set HITSNIPER_PASSWORD in .env (or the environment) first.")
         raise typer.Exit(1)
     console.print(f"\n  [bold]Hit-Sniper[/] → [link=http://{host}:{port}]http://{'localhost' if host == '127.0.0.1' else host}:{port}[/link]\n")
-    uvicorn.run("hitsniper.server:app", host=host, port=port, reload=reload, log_level="warning")
+    # Proxy headers are handled inside the app (see server.ClientAddress), configured by HITSNIPER_TRUSTED_PROXIES.
+    uvicorn.run("hitsniper.server:app", host=host, port=port, reload=reload, log_level="warning",
+                proxy_headers=False)
 
 
 @app.command()

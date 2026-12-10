@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -18,6 +19,7 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from . import db as S
 from .db import DB
@@ -37,6 +39,41 @@ SESSION_DAYS = 30
 LOGIN_ATTEMPTS, LOGIN_WINDOW_S = 5, 15 * 60
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+DEFAULT_TRUSTED_PROXIES = "127.0.0.1,::1"   # a reverse proxy on this machine
+
+log = logging.getLogger("uvicorn.error")
+
+
+# ------------------------------------------------------------------ client address behind a reverse proxy
+def _trusted_proxies() -> str:
+    return (os.environ.get("HITSNIPER_TRUSTED_PROXIES") or os.environ.get("FORWARDED_ALLOW_IPS")
+            or DEFAULT_TRUSTED_PROXIES)
+
+
+class ClientAddress:
+    """Behind a reverse proxy every request arrives from the proxy's address, so the login limit would lock out
+    every visitor at once. From a trusted proxy, the visitor's address is read from X-Forwarded-For instead (and
+    the scheme from X-Forwarded-Proto). Anyone else's X-Forwarded-For is ignored: a client can write any value
+    there, and believing it would let one person dodge the limit by changing it on each try."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+        self._trusted = ""
+        self._proxy: ProxyHeadersMiddleware | None = None
+        self._warned = False
+
+    async def __call__(self, scope, receive, send) -> None:
+        trusted = _trusted_proxies()
+        if self._proxy is None or trusted != self._trusted:
+            self._trusted, self._proxy = trusted, ProxyHeadersMiddleware(self.app, trusted_hosts=trusted)
+        if scope["type"] == "http" and not self._warned:
+            peer = (scope.get("client") or ("",))[0]
+            if peer not in self._proxy.trusted_hosts and any(k == b"x-forwarded-for" for k, _ in scope["headers"]):
+                self._warned = True
+                log.warning("Requests from %s carry an X-Forwarded-For header, but that address isn't a trusted "
+                            "proxy. If it's your reverse proxy, set HITSNIPER_TRUSTED_PROXIES=%s, or every visitor "
+                            "shares one login limit.", peer, peer)
+        await self._proxy(scope, receive, send)
 
 
 # ------------------------------------------------------------------ auth (only when HITSNIPER_PASSWORD is set)
@@ -116,6 +153,9 @@ async def auth_guard(request: Request, call_next):
     if path.startswith("/api/") and not path.startswith("/api/auth/") and not _authed(request):
         return JSONResponse({"detail": "Not logged in"}, status_code=401)
     return await call_next(request)
+
+
+app.add_middleware(ClientAddress)  # added last, so it runs first: everything after it sees the visitor's address
 
 
 def db(request: Request) -> DB:

@@ -306,6 +306,35 @@ def test_sessions_and_rate_limit(server, monkeypatch):
         assert c.post("/api/auth/login", json={"password": "pw"}).status_code == 429
 
 
+def _login(c, password: str, visitor: str) -> int:
+    return c.post("/api/auth/login", json={"password": password}, headers={"X-Forwarded-For": visitor}).status_code
+
+
+def test_login_limit_per_visitor_behind_trusted_proxy(server, monkeypatch):
+    """Behind a reverse proxy every request comes from the proxy: one visitor's wrong guesses mustn't lock out
+    the others. (TestClient connects from the address "testclient", standing in for the proxy here.)"""
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("HITSNIPER_PASSWORD", "pw")
+    monkeypatch.setenv("HITSNIPER_TRUSTED_PROXIES", "testclient")
+    with TestClient(server.app, base_url="http://localhost") as c:
+        for _ in range(5):
+            assert _login(c, "no", "1.1.1.1") == 401
+        assert _login(c, "pw", "1.1.1.1") == 429       # the guesser is locked out
+        assert _login(c, "pw", "2.2.2.2") == 200       # everyone else isn't
+        # A client before the proxy can't pick its own address: the proxy appends the real one, and that counts.
+        assert _login(c, "pw", "2.2.2.2, 1.1.1.1") == 429
+
+
+def test_untrusted_forwarded_for_is_ignored(server, monkeypatch):
+    """Without a trusted proxy, X-Forwarded-For is whatever the client wrote: changing it mustn't reset the limit."""
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("HITSNIPER_PASSWORD", "pw")
+    with TestClient(server.app, base_url="http://localhost") as c:
+        for i in range(5):
+            assert _login(c, "no", f"10.0.0.{i}") == 401
+        assert _login(c, "pw", "10.0.0.99") == 429
+
+
 # ------------------------------------------------------------------ input validation
 class _NoBrowser:
     def __init__(self, *_):
