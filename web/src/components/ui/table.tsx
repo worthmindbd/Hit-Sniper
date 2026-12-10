@@ -20,7 +20,10 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:hover:bg-transparent", className)}
+      className={cn(
+        "[&_tr]:border-b-[1.5px] [&_tr]:border-rule [&_tr]:hover:bg-transparent",
+        className
+      )}
       {...props}
     />
   )
@@ -54,7 +57,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors duration-100 hover:bg-[color-mix(in_oklch,var(--foreground)_2.5%,transparent)] has-aria-expanded:bg-muted/50 data-[state=selected]:bg-[color-mix(in_oklch,var(--foreground)_4%,transparent)]",
+        "border-b border-rule/60 transition-colors duration-100 hover:bg-[color-mix(in_oklch,var(--foreground)_2.5%,transparent)] has-aria-expanded:bg-muted/50 data-[state=selected]:bg-[color-mix(in_oklch,var(--foreground)_4%,transparent)]",
         className
       )}
       {...props}
@@ -67,7 +70,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-9 px-2 text-left align-middle text-xs font-medium whitespace-nowrap text-faint [&:has([role=checkbox])]:pr-0",
+        "h-9 px-2 text-left align-middle text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap text-muted-foreground uppercase [font-stretch:85%] [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

@@ -103,7 +103,7 @@ function Screen({
       )}
       {(working || slot.stage.startsWith("Pausing")) && (
         <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3 pt-8 pb-2 text-white">
-          <span className="size-1.5 shrink-0 signal-pulse rounded-full bg-brand" />
+          <span className="caret shrink-0" />
           <span
             className={cn(
               "truncate font-medium",
@@ -378,7 +378,7 @@ export function LivePage() {
           <SignalRule />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-              <span className="size-2 signal-pulse rounded-full bg-brand" />
+              <span className="caret" />
               {JOB_KIND[job.kind]}
               {job.campaign_name && (
                 <span className="font-normal text-muted-foreground">
@@ -429,14 +429,11 @@ export function LivePage() {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      big.state === "working"
-                        ? "signal-pulse bg-brand"
-                        : "bg-muted-foreground/40"
-                    )}
-                  />
+                  {big.state === "working" ? (
+                    <span aria-hidden className="caret" />
+                  ) : (
+                    <span className="size-2 rounded-full bg-muted-foreground/40" />
+                  )}
                   Browser {big.index + 1}
                   {big.domain && (
                     <span className="font-normal text-muted-foreground">

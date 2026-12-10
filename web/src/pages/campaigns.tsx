@@ -124,7 +124,7 @@ export function CampaignsPage() {
                         </Link>
                         {running && sys?.job && (
                           <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-brand">
-                            <span className="size-1.5 signal-pulse rounded-full bg-brand" />
+                            <span className="caret" />
                             {JOB_KIND[sys.job.kind]}
                           </span>
                         )}

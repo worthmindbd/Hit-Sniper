@@ -41,7 +41,7 @@ export function JobDock() {
     <div className="fixed right-4 bottom-4 z-40 w-[min(26rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-3">
       <div className="overflow-hidden rounded-xl border border-border-strong bg-popover text-popover-foreground shadow-float">
         <div className="flex items-center gap-3 px-3.5 pt-3">
-          <span className="size-2 shrink-0 signal-pulse rounded-full bg-brand" />
+          <span className="caret shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">
               {JOB_KIND[job.kind]}

@@ -1,18 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Courier Prime", ui-monospace, monospace;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
-  --text-sm: 0.8125rem;
+  --text-sm: 0.84375rem;
   --text-sm--line-height: 1.25rem;
   --color-brand: var(--brand);
   --color-faint: var(--faint);
@@ -20,9 +21,18 @@
   --color-border-strong: var(--border-strong);
   --shadow-edge: var(--edge);
   --shadow-edge-strong: var(--edge-strong);
-  --shadow-float:
-    0 1px 0 0 oklch(1 0 0 / 5%) inset, 0 16px 40px -12px oklch(0 0 0 / 0.5),
-    0 0 0 1px oklch(0 0 0 / 0.25);
+  --shadow-float: var(--lift);
+  --color-rule: var(--rule);
+  --color-head: var(--head);
+  --color-desk-deep: var(--desk-deep);
+  --color-stage-leads: var(--stage-leads);
+  --color-stage-visited: var(--stage-visited);
+  --color-stage-found: var(--stage-found);
+  --color-stage-submitted: var(--stage-submitted);
+  --color-stage-replied: var(--stage-replied);
+  --color-stage-emails: var(--stage-emails);
+  --color-on-stage: var(--on-stage);
+  --color-on-stage-light: var(--on-stage-light);
   --color-brand-foreground: var(--brand-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -68,100 +78,144 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The prospect card file. Light is the primary world: white card stock on a
+   cool grey desk, red head rules, pale blue ruled lines, pressboard dividers. */
 :root {
-  /* Light: drafting-table graphite on white. */
-  --background: oklch(0.992 0.001 250);
-  --foreground: oklch(0.2 0.006 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.006 255);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.006 255);
-  --primary: oklch(0.22 0.006 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.002 255);
-  --secondary-foreground: oklch(0.22 0.006 255);
-  --muted: oklch(0.962 0.002 255);
-  --muted-foreground: oklch(0.49 0.008 255);
-  --accent: oklch(0.948 0.003 255);
-  --accent-foreground: oklch(0.2 0.006 255);
-  --destructive: oklch(0.56 0.21 18);
-  --border: oklch(0.905 0.003 255);
-  --input: oklch(0.88 0.004 255);
-  --border-strong: oklch(0.85 0.004 255);
-  --faint: oklch(0.5 0.008 255);
-  --well: oklch(0.975 0.002 255);
-  --edge: inset 0 1px 0 0 oklch(1 0 0 / 70%);
-  --edge-strong: inset 0 1px 0 0 oklch(1 0 0 / 90%);
-  --ring: oklch(0.66 0.18 48);
-  /* Signal: reserved for live and current. */
-  --brand: oklch(0.64 0.2 45);
-  --brand-foreground: oklch(0.99 0 0);
-  --success: oklch(0.56 0.14 152);
-  --warning: oklch(0.62 0.14 78);
-  --info: oklch(0.55 0.15 250);
-  --violet: oklch(0.54 0.17 300);
-  --chart-1: oklch(0.3 0.006 255);
-  --chart-2: oklch(0.56 0.14 152);
-  --chart-3: oklch(0.55 0.15 250);
-  --chart-4: oklch(0.62 0.14 78);
-  --chart-5: oklch(0.72 0.005 255);
-  --radius: 0.5rem;
-  --sidebar: oklch(0.962 0.003 255);
-  --sidebar-foreground: oklch(0.34 0.008 255);
-  --sidebar-primary: oklch(0.64 0.2 45);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.935 0.003 255);
-  --sidebar-accent-foreground: oklch(0.18 0.006 255);
-  --sidebar-border: oklch(0.91 0.003 255);
-  --sidebar-ring: oklch(0.66 0.18 48);
+  --background: oklch(0.928 0.007 250);
+  --foreground: oklch(0.255 0.035 262);
+  --card: oklch(0.995 0.002 100);
+  --card-foreground: oklch(0.255 0.035 262);
+  --popover: oklch(0.995 0.002 100);
+  --popover-foreground: oklch(0.255 0.035 262);
+  --primary: oklch(0.255 0.035 262);
+  --primary-foreground: oklch(0.99 0.002 100);
+  --secondary: oklch(0.95 0.006 250);
+  --secondary-foreground: oklch(0.255 0.035 262);
+  --muted: oklch(0.95 0.007 250);
+  --muted-foreground: oklch(0.46 0.022 262);
+  --faint: oklch(0.54 0.018 262);
+  --accent: oklch(0.955 0.01 250);
+  --accent-foreground: oklch(0.255 0.035 262);
+  --destructive: oklch(0.56 0.2 25);
+  --border: oklch(0.255 0.035 262 / 12%);
+  --border-strong: oklch(0.255 0.035 262 / 20%);
+  --input: oklch(0.255 0.035 262 / 20%);
+  --well: oklch(0.975 0.004 250);
+  --ring: oklch(0.5 0.17 265);
+  /* Card stock furniture */
+  --rule: oklch(0.86 0.045 235);
+  --head: oklch(0.6 0.19 25);
+  --desk-deep: oklch(0.895 0.009 250);
+  --grid-line: color-mix(in oklch, var(--rule) 50%, transparent);
+  /* Running work: the typewriter ribbon. */
+  --brand: oklch(0.62 0.18 42);
+  --brand-foreground: oklch(0.99 0.002 100);
+  /* Pressboard stage hues and the ink that sits on each. */
+  --stage-leads: oklch(0.5 0.03 255);
+  --stage-visited: oklch(0.47 0.16 265);
+  --stage-found: oklch(0.52 0.1 190);
+  --stage-submitted: oklch(0.62 0.17 42);
+  --stage-replied: oklch(0.8 0.14 85);
+  --stage-emails: oklch(0.5 0.14 300);
+  --on-stage: oklch(0.99 0.002 100);
+  --on-stage-light: oklch(0.27 0.05 70);
+  /* Stamp inks */
+  --success: oklch(0.52 0.13 150);
+  --warning: oklch(0.6 0.14 65);
+  --info: oklch(0.47 0.16 265);
+  --violet: oklch(0.5 0.14 300);
+  --chart-1: oklch(0.62 0.18 42);
+  --chart-2: oklch(0.52 0.13 150);
+  --chart-3: oklch(0.47 0.16 265);
+  --chart-4: oklch(0.8 0.14 85);
+  --chart-5: oklch(0.7 0.02 255);
+  --radius: 0.25rem;
+  --sidebar: oklch(0.9 0.009 250);
+  --sidebar-foreground: oklch(0.33 0.03 262);
+  --sidebar-primary: oklch(0.62 0.18 42);
+  --sidebar-primary-foreground: oklch(0.99 0.002 100);
+  --sidebar-accent: oklch(0.995 0.002 100);
+  --sidebar-accent-foreground: oklch(0.22 0.035 262);
+  --sidebar-border: oklch(0.255 0.035 262 / 10%);
+  --sidebar-ring: oklch(0.5 0.17 265);
+  /* Paper on a desk: a crisp contact edge and a soft lift. */
+  --edge:
+    0 0 0 1px oklch(0.255 0.035 262 / 7%),
+    0 1px 1px oklch(0.255 0.035 262 / 6%),
+    0 4px 12px -6px oklch(0.255 0.035 262 / 14%);
+  --edge-strong:
+    0 0 0 1px oklch(0.255 0.035 262 / 9%),
+    0 2px 3px oklch(0.255 0.035 262 / 8%),
+    0 10px 24px -10px oklch(0.255 0.035 262 / 22%);
+  --lift:
+    0 0 0 1px oklch(0.255 0.035 262 / 8%),
+    0 18px 48px -12px oklch(0.255 0.035 262 / 30%),
+    0 4px 10px -4px oklch(0.255 0.035 262 / 12%);
 }
 
+/* After hours: the same file under a desk lamp. */
 .dark {
-  /* Dark: graphite console in three layers (ground, sheet, panel), hairline
-     rules, one signal colour reserved for what is running. */
-  --background: oklch(0.163 0.004 264);
-  --foreground: oklch(0.962 0.002 264);
-  --card: oklch(0.188 0.004 264);
-  --card-foreground: oklch(0.962 0.002 264);
-  --popover: oklch(0.205 0.005 264);
-  --popover-foreground: oklch(0.962 0.002 264);
-  --primary: oklch(0.962 0.002 264);
-  --primary-foreground: oklch(0.17 0.004 264);
-  --secondary: oklch(0.235 0.005 264);
-  --secondary-foreground: oklch(0.962 0.002 264);
-  --muted: oklch(0.232 0.005 264);
-  --muted-foreground: oklch(0.69 0.006 264);
-  --faint: oklch(0.62 0.006 264);
-  --accent: oklch(0.24 0.005 264);
-  --accent-foreground: oklch(0.97 0.002 264);
-  --destructive: oklch(0.69 0.18 20);
-  --border: oklch(1 0 0 / 7.5%);
-  --border-strong: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 10%);
-  --well: oklch(0.145 0.004 264);
-  --ring: oklch(0.74 0.17 50);
-  --brand: oklch(0.75 0.17 52);
-  --brand-foreground: oklch(0.17 0.01 50);
-  --success: oklch(0.76 0.14 152);
-  --warning: oklch(0.84 0.13 85);
-  --info: oklch(0.74 0.11 245);
-  --violet: oklch(0.75 0.12 300);
-  --chart-1: oklch(0.88 0.003 264);
-  --chart-2: oklch(0.76 0.14 152);
-  --chart-3: oklch(0.74 0.11 245);
-  --chart-4: oklch(0.84 0.13 85);
-  --chart-5: oklch(0.42 0.005 264);
-  --sidebar: oklch(0.128 0.004 264);
-  --sidebar-foreground: oklch(0.79 0.005 264);
-  --sidebar-primary: oklch(0.75 0.17 52);
-  --sidebar-primary-foreground: oklch(0.17 0.01 50);
-  --sidebar-accent: oklch(1 0 0 / 6%);
-  --sidebar-accent-foreground: oklch(0.98 0.002 264);
-  --sidebar-border: oklch(1 0 0 / 6.5%);
-  --sidebar-ring: oklch(0.74 0.17 50);
-  /* A lit top edge: surfaces read as machined, not drawn. */
-  --edge: inset 0 1px 0 0 oklch(1 0 0 / 4.5%);
-  --edge-strong: inset 0 1px 0 0 oklch(1 0 0 / 7%);
+  --background: oklch(0.205 0.012 258);
+  --foreground: oklch(0.94 0.008 250);
+  --card: oklch(0.255 0.013 258);
+  --card-foreground: oklch(0.94 0.008 250);
+  --popover: oklch(0.27 0.013 258);
+  --popover-foreground: oklch(0.94 0.008 250);
+  --primary: oklch(0.94 0.008 250);
+  --primary-foreground: oklch(0.22 0.02 260);
+  --secondary: oklch(0.3 0.013 258);
+  --secondary-foreground: oklch(0.94 0.008 250);
+  --muted: oklch(0.3 0.013 258);
+  --muted-foreground: oklch(0.74 0.015 255);
+  --faint: oklch(0.66 0.015 255);
+  --accent: oklch(0.31 0.014 258);
+  --accent-foreground: oklch(0.96 0.006 250);
+  --destructive: oklch(0.7 0.17 25);
+  --border: oklch(1 0 0 / 9%);
+  --border-strong: oklch(1 0 0 / 15%);
+  --input: oklch(1 0 0 / 16%);
+  --well: oklch(0.23 0.012 258);
+  --ring: oklch(0.7 0.13 265);
+  --rule: oklch(0.42 0.05 240);
+  --head: oklch(0.68 0.17 25);
+  --desk-deep: oklch(0.18 0.012 258);
+  --grid-line: color-mix(in oklch, var(--rule) 22%, transparent);
+  --brand: oklch(0.72 0.16 45);
+  --brand-foreground: oklch(0.2 0.03 45);
+  --stage-leads: oklch(0.48 0.03 255);
+  --stage-visited: oklch(0.52 0.15 265);
+  --stage-found: oklch(0.55 0.1 190);
+  --stage-submitted: oklch(0.64 0.16 42);
+  --stage-replied: oklch(0.8 0.13 85);
+  --stage-emails: oklch(0.55 0.13 300);
+  --on-stage: oklch(0.99 0.002 100);
+  --on-stage-light: oklch(0.27 0.05 70);
+  --success: oklch(0.74 0.13 150);
+  --warning: oklch(0.8 0.12 75);
+  --info: oklch(0.72 0.12 265);
+  --violet: oklch(0.74 0.11 300);
+  --chart-1: oklch(0.72 0.16 45);
+  --chart-2: oklch(0.74 0.13 150);
+  --chart-3: oklch(0.72 0.12 265);
+  --chart-4: oklch(0.8 0.13 85);
+  --chart-5: oklch(0.5 0.02 255);
+  --sidebar: oklch(0.18 0.012 258);
+  --sidebar-foreground: oklch(0.8 0.012 255);
+  --sidebar-primary: oklch(0.72 0.16 45);
+  --sidebar-primary-foreground: oklch(0.2 0.03 45);
+  --sidebar-accent: oklch(0.27 0.013 258);
+  --sidebar-accent-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.7 0.13 265);
+  --edge:
+    0 0 0 1px oklch(1 0 0 / 7%), 0 1px 2px oklch(0 0 0 / 30%),
+    0 6px 14px -8px oklch(0 0 0 / 45%);
+  --edge-strong:
+    0 0 0 1px oklch(1 0 0 / 10%), 0 2px 4px oklch(0 0 0 / 35%),
+    0 12px 26px -10px oklch(0 0 0 / 55%);
+  --lift:
+    0 0 0 1px oklch(1 0 0 / 10%), 0 20px 50px -12px oklch(0 0 0 / 60%),
+    0 4px 10px -4px oklch(0 0 0 / 35%);
 }
 
 @layer base {
@@ -184,10 +238,10 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "kern", "liga";
   }
   body {
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 20px;
     text-rendering: optimizeLegibility;
   }
@@ -198,13 +252,13 @@
   .tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
   }
   /* Numbers, domains and timestamps are data: set them in mono. */
   .data {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
   * {
     scrollbar-width: thin;
@@ -248,32 +302,44 @@
   }
 }
 
-@utility signal-pulse {
-  animation: signal-pulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+/* Running work: a typewriter caret that blinks while it types. */
+@utility caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  flex-shrink: 0;
+  background: var(--brand);
+  vertical-align: -0.15em;
+  animation: caret-blink 1.06s steps(1, end) infinite;
 }
-@keyframes signal-pulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in oklch, var(--brand) 55%, transparent);
-  }
-  80%,
-  100% {
-    box-shadow: 0 0 0 5px color-mix(in oklch, var(--brand) 0%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .signal-pulse {
-    animation: none;
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
   }
 }
 
-/* Panels: one hairline, one lit edge. No drop shadows on in-page surfaces. */
+/* An index card: white stock, a lifted edge on the desk. */
 @utility surface {
   background-color: var(--card);
-  border: 1px solid var(--border);
   box-shadow: var(--edge);
 }
-@utility hairline-b {
-  border-bottom: 1px solid var(--border);
+
+/* The red head rule under an index card's heading line. */
+@utility head-rule {
+  border-bottom: 1.5px solid var(--head);
+}
+
+/* Pale blue ruled lines between entries. */
+@utility ruled {
+  border-color: var(--rule);
+}
+
+/* Graph-ruled card for charts. */
+@utility graph-paper {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 /* Keyboard hint keys. */
@@ -284,39 +350,64 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  background: var(--muted);
+  background: var(--card);
   color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
 }
 
-/* Status rule that sweeps along the top of a running panel. */
-@keyframes signal-sweep {
+/* Rubber stamp: outlined ink, uppercase, struck slightly off-square. */
+@utility stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-stretch: 85%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-1.5deg);
+  mix-blend-mode: multiply;
+}
+.dark .stamp {
+  mix-blend-mode: normal;
+}
+@keyframes stamp-land {
   from {
-    transform: translateX(-100%);
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.35);
   }
   to {
-    transform: translateX(400%);
+    opacity: 1;
+    transform: rotate(-1.5deg) scale(1);
   }
 }
-@utility signal-sweep {
-  animation: signal-sweep 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+@utility stamp-land {
+  animation: stamp-land 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
 }
 @utility rise-in {
   animation: rise-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .signal-sweep,
+  .caret,
+  .stamp-land,
   .rise-in {
     animation: none;
   }

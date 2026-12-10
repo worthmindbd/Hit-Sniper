@@ -298,7 +298,7 @@ function CampaignPage() {
             <span>Updated {ago(campaign.updated_at)}</span>
             {runningHere && job && (
               <span className="flex items-center gap-1.5 text-brand">
-                <span className="size-1.5 signal-pulse rounded-full bg-brand" />
+                <span className="caret" />
                 {JOB_KIND[job.kind]} running
               </span>
             )}
@@ -451,10 +451,10 @@ function CampaignPage() {
       />
 
       <Tabs value={tab} onValueChange={(v) => go(v as Tab)} className="min-w-0">
-        <div className="-mx-4 overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--border)] md:-mx-8 md:px-8">
+        <div className="-mx-4 overflow-x-auto px-4 pt-1 shadow-[inset_0_-1px_0_var(--border-strong)] md:-mx-8 md:px-8 2xl:-mx-12 2xl:px-12">
           <TabsList
             variant="line"
-            className="h-9 p-0 [&>button]:h-9 [&>button]:after:bottom-0 [&>button]:after:h-0.5"
+            className="h-10 items-end gap-1 p-0 [&>button]:h-9 [&>button]:flex-none [&>button]:rounded-t-[5px] [&>button]:rounded-b-none [&>button]:px-3.5 [&>button]:text-[13.5px] [&>button]:after:hidden [&>button]:hover:bg-foreground/[0.04] [&>button]:data-active:bg-card! [&>button]:data-active:font-semibold [&>button]:data-active:shadow-[inset_0_3px_0_var(--brand),0_-1px_0_var(--border-strong),1px_0_0_var(--border-strong),-1px_0_0_var(--border-strong),0_1px_0_var(--card)]"
           >
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="leads">

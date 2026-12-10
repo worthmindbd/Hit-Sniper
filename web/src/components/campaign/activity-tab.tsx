@@ -108,7 +108,7 @@ export function JobHistory({
       </Card>
       {current && (
         <Card className="min-w-0 gap-0 pb-0">
-          <CardHeader className="border-b">
+          <CardHeader>
             <CardTitle>
               {JOB_KIND[current.kind]} #{current.id}
             </CardTitle>

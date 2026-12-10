@@ -111,7 +111,7 @@ function NavGroup({
                 </SidebarMenuButton>
                 {item.to === "/live" && sys?.job && (
                   <SidebarMenuBadge>
-                    <span className="size-1.5 signal-pulse rounded-full bg-brand" />
+                    <span className="caret" />
                   </SidebarMenuBadge>
                 )}
               </SidebarMenuItem>
@@ -147,15 +147,14 @@ function CampaignNav() {
                     to={`/campaigns/${c.id}`}
                     onClick={() => isMobile && setOpenMobile(false)}
                   >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "ml-0.5 size-1.5 shrink-0 rounded-[2px]",
-                        live
-                          ? "signal-pulse rounded-full bg-brand"
-                          : "bg-foreground/25"
-                      )}
-                    />
+                    {live ? (
+                      <span aria-hidden className="ml-0.5 caret text-[11px]" />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="ml-0.5 h-2.5 w-2 shrink-0 rounded-[1.5px] bg-foreground/25"
+                      />
+                    )}
                     <span className="truncate">{c.name}</span>
                     <span className="tabular ml-auto text-[11px] text-sidebar-foreground/55">
                       {num(c.stats.total)}
@@ -273,7 +272,7 @@ function AppSidebar() {
             >
               <Link to="/">
                 <LogoMark className="size-6" />
-                <span className="text-[14px] font-semibold tracking-[-0.015em] text-sidebar-accent-foreground">
+                <span className="text-[16px] font-[800] tracking-[0.01em] text-sidebar-accent-foreground uppercase [font-stretch:75%]">
                   Hit-Sniper
                 </span>
               </Link>
@@ -415,9 +414,9 @@ function RunTicker() {
   return (
     <Link
       to="/live"
-      className="group relative flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md border border-brand/30 bg-brand/[0.06] pr-2 pl-2.5 text-xs shadow-edge transition-colors hover:border-brand/55 hover:bg-brand/[0.1]"
+      className="group relative flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-[4px] bg-card pr-2 pl-2.5 text-xs shadow-edge transition-shadow hover:shadow-edge-strong"
     >
-      <span className="size-1.5 shrink-0 signal-pulse rounded-full bg-brand" />
+      <span className="caret shrink-0" />
       <span className="shrink-0 font-medium text-foreground">
         {JOB_KIND[job.kind]}
       </span>
@@ -435,7 +434,7 @@ function RunTicker() {
       {pct > 0 && (
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 h-px bg-brand transition-[width] duration-500"
+          className="absolute bottom-0 left-0 h-[2px] bg-brand transition-[width] duration-500"
           style={{ width: `${pct}%` }}
         />
       )}
@@ -449,7 +448,7 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-label="Jump to (Ctrl+K)"
-      className="flex h-7 items-center gap-2 rounded-md border bg-well/60 pr-1 pl-2 text-xs text-muted-foreground shadow-edge transition-colors hover:border-border-strong hover:text-foreground max-sm:w-7 max-sm:justify-center max-sm:px-0"
+      className="flex h-7 items-center gap-2 rounded-[4px] bg-card pr-1 pl-2 text-xs text-muted-foreground shadow-edge transition-[box-shadow,color] hover:text-foreground hover:shadow-edge-strong max-sm:w-7 max-sm:justify-center max-sm:px-0"
     >
       <SearchIcon className="size-3.5" />
       <span className="max-sm:hidden">Jump to…</span>
@@ -464,7 +463,7 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
 function TopBar({ onSearch }: { onSearch: () => void }) {
   const { data: sys } = useSystem()
   return (
-    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md backdrop-saturate-150 md:rounded-t-xl md:px-4">
+    <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 bg-background/90 px-3 backdrop-blur-md md:px-6">
       <SidebarTrigger className="-ml-1 text-muted-foreground" />
       <span aria-hidden className="h-4 w-px bg-border" />
       <Breadcrumbs />
@@ -497,7 +496,7 @@ export function AppShell() {
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <TopBar onSearch={() => cmd.setOpen(true)} />
-        <main className="mx-auto flex w-full max-w-[90rem] min-w-0 flex-1 flex-col gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-7">
+        <main className="mx-auto flex w-full max-w-[112rem] min-w-0 flex-1 flex-col gap-7 px-4 pt-4 pb-12 md:px-8 md:pt-5 2xl:px-12">
           <Outlet />
         </main>
       </SidebarInset>

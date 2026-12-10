@@ -9,16 +9,18 @@ related_targets: []
 
 Scope: whole operator app (web/src). Mode: Operate. Audience: owner and small team running contact-form campaigns; desktop for setup and watching runs, phone for checking progress and approving messages.
 
+History: the graphite ops-console world (seed 6aa97574) was built, reviewed and rejected by the user on 2026-12-10 as flat and unchanged-looking. This contract replaces it; the user declined to choose and told us to proceed, so the roll's assignment was built.
+
 ## Direction contract
 
-THESIS: An ops console for a fleet of browsers. It refuses the stock card dashboard (icon + number + label tiles, pill badges in five fills) and shows the pipeline as one connected instrument, with the live run always visible.
+THESIS: The prospect card file. Every lead is an index card, the pipeline is a drawer of colour-coded pressboard dividers with staggered tabs, and state is stamped onto the card. It refuses the dark SaaS dashboard of grey boxes, neon accent and stat tiles.
 
-OWN-WORLD: Graphite neutral ground, hairline 1px rules, 8px panels, Geist Sans at 13px and Geist Mono for every number, domain, URL and timestamp. One signal orange, used only for live and current. Status is shown by glyph shape (dashed ring, ring and dot, filled check, half disc, struck ring, triangle) plus a muted hue, never by filled pills. Raised by the emission-line rail challenger: state is carried by the form of the mark, not by hue alone. Raised by the orienteering map: the accent is reserved for the active leg, meaning the running job and the current item.
+OWN-WORLD: White card stock with a red head rule and pale blue ruled lines, lying on a cool grey desk. Pressboard dividers in six stage hues (slate, ultramarine, teal, oxide, gold, violet) whose tabs step across the drawer. Archivo grotesque for the office voice (condensed for tab labels), Courier Prime for every typed entry: counts, domains, URLs, times. Status is a rubber stamp: outlined ink, uppercase, slightly rotated, never a filled pill. Running work is a blinking typewriter caret. Raised by the acetate tab board: tab size follows extent, and the current tab extends. Raised by the ticket wallet: nothing disappears, it is stamped void or used.
 
-STORY: The operator sees at a glance what is running, where each campaign stands in the pipeline, what needs their attention next, and acts without hunting.
+STORY: The operator pulls open the drawer, sees how many cards sit behind each divider and which divider work is waiting at, reads and stamps cards in Review, and watches the typewriters run.
 
-FIRST VIEWPORT: The top bar carries breadcrumbs and a live run ticker (signal dot, job, campaign, done/total in mono) linking to Live. Overview: compact title row, setup strip if incomplete, then a six-cell pipeline strip (Leads › Visited › Found › Submitted › Replied, plus Emails), with each conversion shown. Below it, the activity chart and recent runs, then the campaign table with a status bar per row.
+FIRST VIEWPORT: Top bar with breadcrumbs, typing indicator for a running job, and Jump to. Overview: title row; setup checklist as a to-do card; then The Drawer: six dividers side by side, tabs staggered, each tab carrying its stage name, a large typed count, the conversion and a fill showing extent; the next stage's tab raised. Below: the 14-day log on graph-ruled card and recent runs, then the campaign file.
 
-FORM: Linear/Vercel-class ops console, pinned by the user over the roll (seed 6aa97574, assigned index 3 overridden by the user's pick).
+FORM: Prospect card file, position 4 of 7 on the ordered list (transit line map, mailroom, split-flap board, card file, radar scope, trading terminal, telegram blanks). Seed key 66f60c1e, assigned.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

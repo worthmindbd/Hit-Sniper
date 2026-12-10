@@ -152,13 +152,16 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
   return (
     <MetricStrip>
       <Metric
+        stage="leads"
+        index={0}
         label="Leads"
         value={num(s.total)}
         share={1}
         sub={`${num(s.by_status.pending)} waiting`}
       />
       <Metric
-        step
+        stage="visited"
+        index={1}
         current={next === "visited"}
         label="Visited"
         value={num(s.processed)}
@@ -167,7 +170,8 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
         sub={`${num(s.by_status.skipped)} skipped · ${num(s.by_status.error)} errors`}
       />
       <Metric
-        step
+        stage="found"
+        index={2}
         label="Form or email"
         value={num(found)}
         rate={pct(found, s.processed)}
@@ -175,7 +179,8 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
         sub={`${num(s.forms_found)} forms · ${num(s.by_status.email_only)} email only`}
       />
       <Metric
-        step
+        stage="submitted"
+        index={3}
         current={next === "submitted"}
         label="Submitted"
         value={num(s.sent)}
@@ -184,7 +189,8 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
         sub={`${num(s.by_status.ready)} ready · ${num(s.by_status.failed)} failed`}
       />
       <Metric
-        step
+        stage="replied"
+        index={4}
         current={next === "replied"}
         label="Replied"
         value={num(s.replied)}
@@ -193,7 +199,9 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
         sub={s.opted_out ? `${num(s.opted_out)} opted out` : "No opt-outs"}
       />
       <Metric
-        label="Emails collected"
+        stage="emails"
+        index={5}
+        label="Emails"
         value={num(s.emails)}
         sub={`from ${num(s.with_email)} site${s.with_email === 1 ? "" : "s"}`}
       />
@@ -205,7 +213,7 @@ export function Pipeline({ stats: s }: { stats: Stats }) {
 function EmptyTimeline({ data }: { data: Activity[] }) {
   return (
     <div className="flex h-full min-h-56 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-8 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-8 text-center [&>p]:bg-card/90 [&>p]:px-2">
         <p className="text-[13px] font-medium">
           Nothing sent in the last 14 days
         </p>
@@ -214,7 +222,7 @@ function EmptyTimeline({ data }: { data: Activity[] }) {
           messages in a campaign’s Review tab, then send.
         </p>
       </div>
-      <div className="grid grid-cols-14 gap-1 border-t px-4 pt-2.5 pb-3">
+      <div className="grid grid-cols-14 gap-1 border-t border-rule bg-card px-4 pt-2.5 pb-3">
         {data.map((d, i) => (
           <div key={d.date} className="flex flex-col items-center gap-1.5">
             <span
@@ -259,7 +267,10 @@ function ActivityChart({ data }: { data: Activity[] }) {
           </span>
         </div>
       }
-      bodyClassName={cn("relative", total ? "pt-3 pb-2 pl-1" : "p-0")}
+      bodyClassName={cn(
+        "relative graph-paper",
+        total ? "pt-3 pb-2 pl-1" : "p-0"
+      )}
     >
       {total === 0 ? (
         <EmptyTimeline data={data} />

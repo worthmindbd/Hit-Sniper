@@ -42,7 +42,7 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
-        <CardHeader className="items-center text-center">
+        <CardHeader className="items-center border-b-0 pb-0 text-center">
           <LogoMark className="mx-auto mb-2 size-10" />
           <CardTitle className="text-lg">Hit-Sniper</CardTitle>
           <CardDescription>

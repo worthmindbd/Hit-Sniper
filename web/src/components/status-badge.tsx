@@ -46,15 +46,7 @@ export function StatusGlyph({
   className?: string
 }) {
   if (glyph === "live") {
-    return (
-      <span
-        aria-hidden
-        className={cn(
-          "inline-block size-2 shrink-0 signal-pulse rounded-full bg-brand",
-          className
-        )}
-      />
-    )
+    return <span aria-hidden className="caret text-[12px]" />
   }
   return (
     <svg
@@ -152,35 +144,23 @@ export function StatusGlyph({
   )
 }
 
-/** Quiet tag: neutral chip, the glyph carries the state. */
+/** A rubber stamp: outlined ink in the state's colour, struck slightly off-square. */
 export function ToneBadge({
   tone,
   glyph,
   children,
   className,
-  dot = true,
 }: {
   tone: Tone
   glyph?: Glyph
   children: React.ReactNode
   className?: string
+  /** @deprecated stamps carry no dot. */
   dot?: boolean
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 w-fit shrink-0 items-center gap-1.5 rounded-[5px] border bg-[color-mix(in_oklch,var(--foreground)_3%,transparent)] px-1.5 text-[11px] font-medium whitespace-nowrap text-foreground/85",
-        className
-      )}
-    >
-      {glyph ? (
-        <StatusGlyph glyph={glyph} className={cn("size-3", TONE_TEXT[tone])} />
-      ) : dot ? (
-        <span
-          aria-hidden
-          className={cn("size-1.5 rounded-full bg-current", TONE_TEXT[tone])}
-        />
-      ) : null}
+    <span className={cn("stamp w-fit shrink-0", TONE_TEXT[tone], className)}>
+      {glyph && <StatusGlyph glyph={glyph} className="size-3" />}
       {children}
     </span>
   )

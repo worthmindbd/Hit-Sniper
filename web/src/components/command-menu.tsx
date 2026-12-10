@@ -205,7 +205,7 @@ export function CommandMenu({
                       ) : undefined
                     }
                   >
-                    <span className="size-1.5 shrink-0 signal-pulse rounded-full bg-brand" />
+                    <span className="caret shrink-0" />
                     Watch the run
                     {sys.job.campaign_name && (
                       <span className="truncate text-muted-foreground">

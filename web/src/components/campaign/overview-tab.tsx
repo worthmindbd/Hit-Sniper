@@ -82,9 +82,7 @@ function RunPanel({
       live={running}
       title={
         <>
-          {running ? (
-            <span className="size-2 signal-pulse rounded-full bg-brand" />
-          ) : null}
+          {running ? <span className="caret" /> : null}
           {running
             ? `${JOB_KIND[job.kind]} in progress`
             : `Last run · ${JOB_KIND[job.kind]}`}

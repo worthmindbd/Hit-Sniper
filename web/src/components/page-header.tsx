@@ -13,9 +13,9 @@ export function PageHeader({
   eyebrow?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-3 pb-1 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1.5">
-        <h1 className="truncate text-[22px] leading-8 font-semibold tracking-[-0.025em]">
+        <h1 className="truncate text-[30px] leading-9 font-[750] tracking-[-0.02em] [font-stretch:88%]">
           {title}
         </h1>
         {meta && (

@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils"
 
 /**
- * The console's one container: a hairline frame with a header strip.
- * `flush` drops body padding for tables, logs and lists that run edge to edge.
+ * An index card: white stock lifted off the desk, its heading line ruled in
+ * red. `flush` drops body padding for tables, logs and lists that run edge to
+ * edge on the card's blue lines.
  */
 export function Panel({
   title,
@@ -21,23 +22,22 @@ export function Panel({
   className?: string
   bodyClassName?: string
   children?: React.ReactNode
-  /** The active leg: a signal rule along the top edge. */
+  /** Work is being typed onto this card right now. */
   live?: boolean
 }) {
   return (
     <section
       className={cn(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[10px] surface text-card-foreground",
-        live && "border-brand/30",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-[4px] surface text-card-foreground",
         className
       )}
     >
       {live && <SignalRule />}
       {(title || actions) && (
-        <header className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-[color-mix(in_oklch,var(--foreground)_1.2%,transparent)] px-4 py-2">
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+        <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 head-rule">
+          <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
             {title && (
-              <h2 className="flex min-w-0 items-center gap-2 truncate text-[13px] font-semibold tracking-[-0.01em]">
+              <h2 className="flex min-w-0 items-center gap-2 truncate text-[14.5px] font-semibold tracking-[-0.01em]">
                 {title}
               </h2>
             )}
@@ -61,14 +61,12 @@ export function Panel({
   )
 }
 
-/** The active leg: a signal rule along the top edge with a travelling light. */
+/** The typewriter ribbon: a band across the top of a card that is being typed on. */
 export function SignalRule() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px overflow-hidden bg-brand/45"
-    >
-      <span className="absolute inset-y-0 left-0 w-1/4 signal-sweep bg-linear-to-r from-transparent via-brand to-transparent" />
-    </span>
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-[repeating-linear-gradient(90deg,var(--brand)_0_14px,color-mix(in_oklch,var(--brand)_55%,transparent)_14px_16px)]"
+    />
   )
 }

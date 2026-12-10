@@ -13,7 +13,7 @@ export function StackedBar({
   return (
     <div
       className={cn(
-        "flex h-1.5 w-full gap-px overflow-hidden rounded-[2px] bg-muted",
+        "flex h-2 w-full gap-px overflow-hidden rounded-[1px] bg-muted",
         className
       )}
     >
