@@ -9,18 +9,18 @@ related_targets: []
 
 Scope: whole operator app (web/src). Mode: Operate. Audience: owner and small team running contact-form campaigns; desktop for setup and watching runs, phone for checking progress and approving messages.
 
-History: the graphite ops-console world (seed 6aa97574) was built, reviewed and rejected by the user on 2026-12-10 as flat and unchanged-looking. This contract replaces it; the user declined to choose and told us to proceed, so the roll's assignment was built.
+History: graphite ops console (rejected), then the prospect card file (seed 66f60c1e), replaced on 2026-12-10 when the user pinned a reference mockup: a conventional SaaS dashboard in light and dark. A user-pinned direction beats the roll, so no concept round ran.
 
 ## Direction contract
 
-THESIS: The prospect card file. Every lead is an index card, the pipeline is a drawer of colour-coded pressboard dividers with staggered tabs, and state is stamped onto the card. It refuses the dark SaaS dashboard of grey boxes, neon accent and stat tiles.
+THESIS: Control room. A clean, familiar operator dashboard built to the user's mockup; it refuses ornament and costume metaphors in favour of fast scanning.
 
-OWN-WORLD: White card stock with a red head rule and pale blue ruled lines, lying on a cool grey desk. Pressboard dividers in six stage hues (slate, ultramarine, teal, oxide, gold, violet) whose tabs step across the drawer. Archivo grotesque for the office voice (condensed for tab labels), Courier Prime for every typed entry: counts, domains, URLs, times. Status is a rubber stamp: outlined ink, uppercase, slightly rotated, never a filled pill. Running work is a blinking typewriter caret. Raised by the acetate tab board: tab size follows extent, and the current tab extends. Raised by the ticket wallet: nothing disappears, it is stamped void or used.
+OWN-WORLD: White panels (12px radius, hairline ring, soft lift) on a cool grey workspace; deep navy at night. One cobalt accent for action and selection, a green live dot for running work, pastel stage-hued stat tiles, tone-washed status pills. Inter throughout, JetBrains Mono only for literal data.
 
-STORY: The operator pulls open the drawer, sees how many cards sit behind each divider and which divider work is waiting at, reads and stamps cards in Review, and watches the typewriters run.
+STORY: The operator opens the dashboard, reads four headline counts, checks the week's submissions and replies, sees which campaigns are running or done, scans the latest leads, and glances at live browsers.
 
-FIRST VIEWPORT: Top bar with breadcrumbs, typing indicator for a running job, and Jump to. Overview: title row; setup checklist as a to-do card; then The Drawer: six dividers side by side, tabs staggered, each tab carrying its stage name, a large typed count, the conversion and a fill showing extent; the next stage's tab raised. Below: the 14-day log on graph-ruled card and recent runs, then the campaign file.
+FIRST VIEWPORT: Sidebar with wordmark and cobalt active item; top bar with search, bell and avatar. Title "Dashboard" with New campaign on the right; setup banner when needed; four stat tiles; activity area chart beside the campaign status donut; below, recent leads beside live sessions.
 
-FORM: Prospect card file, position 4 of 7 on the ordered list (transit line map, mailroom, split-flap board, card file, radar scope, trading terminal, telegram blanks). Seed key 66f60c1e, assigned.
+FORM: User-pinned reference mockup (brief wins); no seed.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

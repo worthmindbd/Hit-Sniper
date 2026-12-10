@@ -33,7 +33,7 @@ export function LogLine({
   return (
     <div
       className={cn(
-        "group grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-2 rounded-[4px] px-2 py-[3px] text-[12.5px] leading-5 hover:bg-[color-mix(in_oklch,var(--foreground)_2.5%,transparent)]",
+        "group grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-[3px] text-[12.5px] leading-5 hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)]",
         entry.level === "action" && "bg-brand/8",
         entry.level === "error" && "bg-destructive/5"
       )}

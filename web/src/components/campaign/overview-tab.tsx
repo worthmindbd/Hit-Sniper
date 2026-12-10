@@ -234,7 +234,7 @@ function NextStep({
   const { title, text, action } = step
   const Icon = step.icon
   return (
-    <div className="flex flex-col gap-3 rounded-[10px] surface px-4 py-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-xl surface px-4 py-3 sm:flex-row sm:items-center">
       <Icon className="size-4 shrink-0 text-muted-foreground max-sm:hidden" />
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold">
@@ -309,7 +309,7 @@ export function OverviewTab({
   const s = campaign.stats
   if (s.total === 0) {
     return (
-      <Empty className="rounded-[10px] surface">
+      <Empty className="rounded-xl surface">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FileSpreadsheetIcon />

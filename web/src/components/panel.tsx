@@ -1,12 +1,13 @@
 import { cn } from "@/lib/utils"
 
 /**
- * An index card: white stock lifted off the desk, its heading line ruled in
- * red. `flush` drops body padding for tables, logs and lists that run edge to
- * edge on the card's blue lines.
+ * A white panel on the workspace. The heading row carries an optional icon,
+ * a title, a quiet description and trailing actions. `flush` drops body
+ * padding for tables, logs and lists that run edge to edge.
  */
 export function Panel({
   title,
+  icon: Icon,
   description,
   actions,
   flush,
@@ -16,28 +17,37 @@ export function Panel({
   live,
 }: {
   title?: React.ReactNode
+  icon?: React.ComponentType<{ className?: string }>
   description?: React.ReactNode
   actions?: React.ReactNode
   flush?: boolean
   className?: string
   bodyClassName?: string
   children?: React.ReactNode
-  /** Work is being typed onto this card right now. */
+  /** Work is running on this panel right now. */
   live?: boolean
 }) {
   return (
     <section
       className={cn(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[4px] surface text-card-foreground",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-xl surface text-card-foreground",
         className
       )}
     >
       {live && <SignalRule />}
       {(title || actions) && (
-        <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 head-rule">
+        <header
+          className={cn(
+            "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-4",
+            flush ? "pb-3" : "pb-1"
+          )}
+        >
           <div className="flex min-w-0 flex-1 items-baseline gap-2.5">
             {title && (
-              <h2 className="flex min-w-0 items-center gap-2 truncate text-[14.5px] font-semibold tracking-[-0.01em]">
+              <h2 className="flex min-w-0 items-center gap-2 truncate text-[15px] font-semibold tracking-[-0.012em]">
+                {Icon && (
+                  <Icon className="size-[18px] shrink-0 text-foreground/80" />
+                )}
                 {title}
               </h2>
             )}
@@ -54,19 +64,23 @@ export function Panel({
           )}
         </header>
       )}
-      <div className={cn(!flush && "p-4", "min-w-0 flex-1", bodyClassName)}>
+      <div
+        className={cn(!flush && "px-5 pt-3 pb-5", "min-w-0 flex-1", bodyClassName)}
+      >
         {children}
       </div>
     </section>
   )
 }
 
-/** The typewriter ribbon: a band across the top of a card that is being typed on. */
+/** A thin accent bar across the top of a panel whose work is running now. */
 export function SignalRule() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-[repeating-linear-gradient(90deg,var(--brand)_0_14px,color-mix(in_oklch,var(--brand)_55%,transparent)_14px_16px)]"
-    />
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] overflow-hidden bg-primary/15"
+    >
+      <span className="absolute inset-y-0 left-0 w-1/3 animate-[signal_1.6s_cubic-bezier(0.65,0,0.35,1)_infinite] rounded-full bg-primary motion-reduce:hidden" />
+    </span>
   )
 }

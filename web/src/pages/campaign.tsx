@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   ChevronDownIcon,
   DownloadIcon,
   FlaskConicalIcon,
@@ -12,7 +13,7 @@ import {
   UploadIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useNavigate, useParams, useSearchParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { ActivityTab } from "@/components/campaign/activity-tab"
 import { EmailsTab } from "@/components/campaign/emails-tab"
@@ -275,7 +276,21 @@ function CampaignPage() {
   return (
     <>
       <PageHeader
-        title={campaign.name}
+        title={
+          <span className="flex min-w-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              className="-ml-1.5 shrink-0 text-muted-foreground"
+            >
+              <Link to="/campaigns" aria-label="All campaigns">
+                <ArrowLeftIcon />
+              </Link>
+            </Button>
+            <span className="truncate">{campaign.name}</span>
+          </span>
+        }
         meta={
           <>
             <span>
@@ -297,7 +312,7 @@ function CampaignPage() {
             <span aria-hidden>·</span>
             <span>Updated {ago(campaign.updated_at)}</span>
             {runningHere && job && (
-              <span className="flex items-center gap-1.5 text-brand">
+              <span className="flex items-center gap-1.5 font-medium text-success">
                 <span className="caret" />
                 {JOB_KIND[job.kind]} running
               </span>
@@ -451,29 +466,29 @@ function CampaignPage() {
       />
 
       <Tabs value={tab} onValueChange={(v) => go(v as Tab)} className="min-w-0">
-        <div className="-mx-4 overflow-x-auto px-4 pt-1 shadow-[inset_0_-1px_0_var(--border-strong)] md:-mx-8 md:px-8 2xl:-mx-12 2xl:px-12">
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <TabsList
             variant="line"
-            className="h-10 items-end gap-1 p-0 [&>button]:h-9 [&>button]:flex-none [&>button]:rounded-t-[5px] [&>button]:rounded-b-none [&>button]:px-3.5 [&>button]:text-[13.5px] [&>button]:after:hidden [&>button]:hover:bg-foreground/[0.04] [&>button]:data-active:bg-card! [&>button]:data-active:font-semibold [&>button]:data-active:shadow-[inset_0_3px_0_var(--brand),0_-1px_0_var(--border-strong),1px_0_0_var(--border-strong),-1px_0_0_var(--border-strong),0_1px_0_var(--card)]"
+            className="h-auto w-max gap-1 rounded-xl bg-card p-1 shadow-edge [&>button]:h-9 [&>button]:flex-none [&>button]:rounded-lg [&>button]:px-3.5 [&>button]:text-[13.5px] [&>button]:after:hidden [&>button]:hover:bg-muted [&>button]:data-active:bg-primary! [&>button]:data-active:font-semibold [&>button]:data-active:text-primary-foreground! [&>button]:data-active:shadow-[0_6px_16px_-8px_var(--primary)] [&>button]:data-active:[&_.tab-count]:text-primary-foreground/80"
           >
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="leads">
               Leads
-              <span className="tabular text-[11px] text-muted-foreground">
+              <span className="tab-count tabular text-xs text-muted-foreground">
                 {num(s.total)}
               </span>
             </TabsTrigger>
             <TabsTrigger value="review">
               Review
               {toReview > 0 && (
-                <span className="tabular rounded-[4px] bg-foreground px-1 text-[10.5px] leading-4 text-background">
+                <span className="tabular rounded-full bg-warning px-1.5 text-[11px] leading-[18px] font-semibold text-white">
                   {num(toReview)}
                 </span>
               )}
             </TabsTrigger>
             <TabsTrigger value="emails">
               Emails
-              <span className="tabular text-[11px] text-muted-foreground">
+              <span className="tab-count tabular text-xs text-muted-foreground">
                 {num(s.emails)}
               </span>
             </TabsTrigger>

@@ -62,7 +62,7 @@ export function CampaignsPage() {
       {isLoading ? (
         <Skeleton className="h-64 rounded-lg" />
       ) : !data?.length ? (
-        <Empty className="rounded-[10px] surface">
+        <Empty className="rounded-xl surface">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <FolderKanbanIcon />

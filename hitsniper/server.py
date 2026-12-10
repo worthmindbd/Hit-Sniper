@@ -213,7 +213,8 @@ async def dashboard(request: Request):
     camps = []
     for c in d.campaigns():
         camps.append({"id": c["id"], "name": c["name"], "created_at": c["created_at"], "stats": d.stats(c["id"])})
-    return {"stats": d.stats(), "activity": d.daily_activity(14), "campaigns": camps, "jobs": d.jobs(limit=8)}
+    return {"stats": d.stats(), "activity": d.daily_activity(30), "campaigns": camps, "jobs": d.jobs(limit=8),
+            "recent_leads": d.recent_leads(6)}
 
 
 # ------------------------------------------------------------------ settings

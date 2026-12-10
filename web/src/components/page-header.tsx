@@ -13,20 +13,20 @@ export function PageHeader({
   eyebrow?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-3 pb-1 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h1 className="truncate text-[30px] leading-9 font-[750] tracking-[-0.02em] [font-stretch:88%]">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="truncate text-[26px] leading-8 font-bold tracking-[-0.025em] sm:text-[28px] sm:leading-9">
           {title}
         </h1>
-        {meta && (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {meta}
-          </div>
-        )}
         {description && (
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-[13.5px] text-muted-foreground">
             {description}
           </p>
+        )}
+        {meta && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+            {meta}
+          </div>
         )}
       </div>
       {actions && (

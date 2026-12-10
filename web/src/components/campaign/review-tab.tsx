@@ -219,9 +219,9 @@ export function ReviewTab({
                       setCurrentId(l.id)
                     }}
                     className={cn(
-                      "flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-[color-mix(in_oklch,var(--foreground)_3%,transparent)]",
+                      "flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]",
                       l.id === current?.id &&
-                        "bg-[color-mix(in_oklch,var(--foreground)_5%,transparent)]"
+                        "bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]"
                     )}
                     aria-current={l.id === current?.id ? "true" : undefined}
                   >

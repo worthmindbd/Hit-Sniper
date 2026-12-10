@@ -282,6 +282,15 @@ class DB:
             sql += f" LIMIT {int(limit)} OFFSET {int(offset)}"
         return [_lead(r) for r in self.q(sql, args)]
 
+    def recent_leads(self, limit: int = 6) -> list[dict]:
+        """The leads a run touched most recently, across every campaign."""
+        rows = self.q(
+            "SELECT l.id, l.campaign_id, c.name AS campaign_name, l.domain, l.url, l.company, l.status, l.reason, "
+            "l.has_form, l.emails, l.approved, l.sent_at, l.replied_at, l.opted_out, l.updated_at "
+            "FROM leads l JOIN campaigns c ON c.id = l.campaign_id "
+            "WHERE l.status != 'pending' ORDER BY l.updated_at DESC, l.id DESC LIMIT ?", [int(limit)])
+        return [_lead(r) for r in rows]
+
     def csv_columns(self, cid: int) -> list[str]:
         """Column names from the campaign's imported CSV(s), in first-seen order (for template variables)."""
         cols: dict[str, None] = {}

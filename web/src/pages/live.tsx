@@ -89,7 +89,7 @@ function Screen({
       )}
       {!working && slot.result && (
         <div className="absolute inset-x-0 bottom-0 p-2">
-          <span className="flex w-fit max-w-full items-center gap-1.5 rounded-[5px] border border-white/10 bg-black/80 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+          <span className="flex w-fit max-w-full items-center gap-1.5 rounded-md border border-white/10 bg-black/80 px-2 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
             <StatusGlyph
               glyph={RESULT_GLYPH[slot.result_level || "info"].glyph}
               className={cn(
@@ -135,13 +135,13 @@ function BrowserTile({
   return (
     <div
       className={cn(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[10px] surface",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-xl surface",
         working && "border-brand/30"
       )}
     >
       {working && <SignalRule />}
       <div className="flex h-9 items-center gap-2 border-b px-2.5">
-        <span className="tabular shrink-0 rounded-[4px] border px-1 text-[10.5px] leading-4 text-muted-foreground">
+        <span className="tabular shrink-0 rounded-lg border px-1 text-[10.5px] leading-4 text-muted-foreground">
           B{slot.index + 1}
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
@@ -239,7 +239,7 @@ function StandbyFleet() {
   const n = Math.min(8, Math.max(1, res?.concurrency ?? 4))
   return (
     <section className="flex flex-col gap-3" aria-label="Browsers on standby">
-      <div className="flex flex-col gap-3 rounded-[10px] surface px-4 py-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl surface px-4 py-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <StatusGlyph
             glyph="pending"
@@ -271,10 +271,10 @@ function StandbyFleet() {
           <div
             key={i}
             aria-hidden
-            className="flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-dashed border-border-strong"
+            className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-dashed border-border-strong"
           >
             <div className="flex h-9 items-center gap-2 border-b border-dashed border-border-strong px-2.5">
-              <span className="tabular rounded-[4px] border px-1 text-[10.5px] leading-4 text-faint">
+              <span className="tabular rounded-lg border px-1 text-[10.5px] leading-4 text-faint">
                 B{i + 1}
               </span>
               <span className="font-mono text-[11.5px] text-faint">
@@ -374,7 +374,7 @@ export function LivePage() {
       />
 
       {job ? (
-        <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-[10px] border-brand/30 surface px-4 py-3">
+        <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-xl border-brand/30 surface px-4 py-3">
           <SignalRule />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-2 text-[13px] font-semibold text-foreground">

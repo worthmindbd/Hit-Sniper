@@ -65,9 +65,9 @@ export function JobHistory({
                 type="button"
                 onClick={() => setSelected(j.id)}
                 className={cn(
-                  "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_oklch,var(--foreground)_3%,transparent)]",
+                  "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)]",
                   j.id === current?.id &&
-                    "bg-[color-mix(in_oklch,var(--foreground)_5%,transparent)]"
+                    "bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">

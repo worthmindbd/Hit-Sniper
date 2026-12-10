@@ -64,7 +64,7 @@ export function ConcurrencyCard({ compact = false }: { compact?: boolean }) {
   const save = useSaveSettings()
   const [draft, setDraft] = useState<number | null>(null)
 
-  if (!data) return <Skeleton className="h-56 rounded-[10px]" />
+  if (!data) return <Skeleton className="h-56 rounded-xl" />
   const { specs, usage, recommendation: rec } = data
   const value = draft ?? data.concurrency
   const changed = value !== data.concurrency
@@ -137,7 +137,7 @@ export function ConcurrencyCard({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-5 items-center gap-1 rounded-[5px] border px-1.5 text-[11px] font-medium text-foreground/85">
+          <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium text-foreground/85">
             <SparklesIcon className="size-3 text-success" />
             Recommended <span className="tabular">{rec.recommended}</span>
           </span>

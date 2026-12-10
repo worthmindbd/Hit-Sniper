@@ -166,7 +166,26 @@ export type Dashboard = {
   activity: Activity[]
   campaigns: { id: number; name: string; created_at: string; stats: Stats }[]
   jobs: Job[]
+  recent_leads: RecentLead[]
 }
+
+export type RecentLead = Pick<
+  Lead,
+  | "id"
+  | "campaign_id"
+  | "domain"
+  | "url"
+  | "company"
+  | "status"
+  | "reason"
+  | "has_form"
+  | "emails"
+  | "approved"
+  | "sent_at"
+  | "replied_at"
+  | "opted_out"
+  | "updated_at"
+> & { campaign_name: string }
 
 export type SecretInfo = {
   set: boolean
